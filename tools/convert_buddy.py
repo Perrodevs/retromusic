@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -36,6 +37,23 @@ def convert(source, output, width, height, fps, max_frames):
             tile=f"tile={cols}x{rows}:nb_frames={min(per_page,count-start)}:color=black@0,pad={tex_w}:{tex_h}:color=black@0"
             ffmpeg("-start_number",start+1,"-i",pattern,"-vf",tile,"-frames:v",1,dest/name)
             pages.append(name)
+        # Each page is already arranged for direct upload to PICA200 texture memory.
+        tile_order = sorted(((x,y) for y in range(8) for x in range(8)),
+                            key=lambda xy: sum(((xy[axis] >> b) & 1) << (2*b+axis)
+                                               for axis in (0,1) for b in range(3)))
+        with (dest/"buddy.rmb").open("wb") as packed:
+            packed.write(struct.pack("<4s8I",b"RMB1",width,height,fps,count,cols,rows,tex_w,tex_h))
+            for name in pages:
+                rgba=subprocess.check_output(["ffmpeg","-v","error","-i",str(dest/name),
+                                              "-f","rawvideo","-pix_fmt","rgba","-"])
+                out=bytearray()
+                for ty in range(0,tex_h,8):
+                    for tx in range(0,tex_w,8):
+                        for x,y in tile_order:
+                            j=4*((ty+y)*tex_w+tx+x)
+                            r,g,b,a=rgba[j:j+4]
+                            out.extend(((b&240)|(a>>4),(r&240)|(g>>4)))
+                packed.write(out)
         ffmpeg("-framerate",fps,"-i",pattern,"-loop",0,dest/"preview.gif")
         info=dict(source=source.name,frameWidth=width,frameHeight=height,fps=fps,frames=count,
                   columns=cols,rows=rows,pageWidth=tex_w,pageHeight=tex_h,pages=pages,
