@@ -91,6 +91,7 @@ struct App {
     void panelInput(u32 k);
     void savePrefs();
     void saveSession();
+    u64 titleStart = 0;
     void tick();
     void startQueue(std::vector<int> q, int track);
     std::string nameInput(const std::string &initial);
@@ -204,7 +205,7 @@ struct App {
             panel(Page::Welcome);
         refresh();
     }
-    void message(std::string msg) {
+    void message(const std::string &msg) {
         notice = msg;
         noticeUntil = osGetTime() + 1800;
     }
@@ -485,16 +486,16 @@ struct App {
                 disc(96, 115, 2, ground);
             }
 
-            d.text(t.title, 193, 56, 24, paper, 201);
+            d.text(t.title, 193, 56, 24, paper, 194, now - titleStart);
             d.text(t.artist.empty() ? tr("Artista desconocido", "Unknown artist") : t.artist, 194, 93,
-                   14, paper, 204);
+                   14, paper, 193, now - titleStart);
             d.text(t.album.empty() ? tr("Música local", "Local music") : t.album, 194, 115, 11, soft,
-                   203);
+                   193, now - titleStart);
             waves(194, 166, 190, 25);
         } else {
             img.fit(15, 38, 52, 52);
-            d.text(t.title, 76, 39, 22, paper, 304);
-            d.text(t.artist, 76, 70, 12, soft, 300);
+            d.text(t.title, 76, 39, 22, paper, 304, now - titleStart);
+            d.text(t.artist, 76, 70, 12, soft, 300, now - titleStart);
             waves(18, 141, 368, 88);
         }
         last = now;
@@ -527,8 +528,8 @@ struct App {
                         break;
                     int x = 10 + 157 * n;
                     d.art(track, info, paths).fit(x, 48, 48, 48);
-                    d.text(info[track].title, x + 54, 50, 13, paper, 89);
-                    d.text(info[track].artist, x + 54, 73, 10, soft, 89);
+                    d.text(info[track].title, x + 54, 50, 13, paper, 89, osGetTime() - titleStart);
+                    d.text(info[track].artist, x + 54, 73, 10, soft, 89, osGetTime() - titleStart);
                 }
                 if (paths.empty())
                     d.text(tr("Agrega MP3 en /Music", "Put MP3s in /Music"), 10, 62, 13);
@@ -568,10 +569,10 @@ struct App {
                     int side = std::min(thumb.width, thumb.height);
                     thumb.draw((thumb.width - side) / 2, (thumb.height - side) / 2, side, side, 11,
                                y + 2, 25, 25);
-                    d.text(info[idx].title, 44, y, 13, paper, 228);
+                    d.text(info[idx].title, 44, y, 13, paper, 228, osGetTime() - titleStart);
                     d.text(info[idx].artist.empty() ? tr("Música local", "Local music")
                                                     : info[idx].artist,
-                           44, y + 16, 9, soft, 225);
+                           44, y + 16, 9, soft, 225, osGetTime() - titleStart);
                     if (i == idx)
                         for (int bar = 0; bar < 3; ++bar) {
                             int height = 4 + bar * 3;
@@ -589,11 +590,11 @@ struct App {
         round(5, 169, 310, 36, 8, mix(surface, accent, .22f));
         img.fit(9, 173, 28, 28);
         d.text(i >= 0 ? info[i].title : tr("Sin reproducción", "Nothing playing"), 44, 170, 13, paper,
-               168);
+               168, osGetTime() - titleStart);
         d.text(i >= 0 && s.status != Status::Invalid && !info[i].artist.empty()
                    ? info[i].artist
                    : status(s.status, english),
-               44, 188, 10, soft, 166);
+               44, 188, 10, soft, 166, osGetTime() - titleStart);
         icon(6, 230, 187, i >= 0 && fav.count(paths[i]) ? accent : soft);
         disc(265, 187, 12, accent);
         icon(s.status == Status::Playing ? 5 : 4, 265, 187, ground);
@@ -636,8 +637,8 @@ int main() {
         design.text("Midnight Edition", 24, 128, 15, lav);
         C2D_TargetClear(bot, ink(bg));
         C2D_SceneBegin(bot);
-        design.text("Leyendo /Music", 16, 62, 19, paper);
-        design.text("Scanning your SD library...", 16, 100, 13, soft);
+        design.text("RetroMusic", 16, 62, 19, paper);
+        design.text("SD  /Music", 16, 100, 13, soft);
         C3D_FrameEnd(0);
         C3D_FrameSync();
         App app(design, again);

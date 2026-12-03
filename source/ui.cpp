@@ -105,13 +105,11 @@ unsigned Design::textureBytes() const {
         total += bytes(item.image);
     return total;
 }
-void Design::text(const std::string &s, float x, float y, float size, unsigned color, float width) {
-    int face = size >= 16;
-    int cell = face ? 32 : 16;
-    float k = size / (face ? 24.f : 12.f), start = x;
-    C2D_ImageTint tint;
-    C2D_PlainImageTint(&tint, ink(color), 1);
-    for (size_t i = 0; i < s.size();) {
+void Design::text(const std::string &s, float x, float y, float size, unsigned color, float width, u64 elapsedMs) {
+    const int face = size >= 16, cell = face ? 32 : 16;
+    const float k = size / (face ? 24.f : 12.f);
+    const float left = x, right = x + width;
+    auto glyph = [&](size_t &i) -> unsigned {
         unsigned c = (unsigned char)s[i++];
         if (c >= 128) {
             unsigned n = c >= 240 ? 3 : c >= 224 ? 2 : c >= 192 ? 1 : 0;
@@ -121,13 +119,29 @@ void Design::text(const std::string &s, float x, float y, float size, unsigned c
         }
         if (c < 32 || c > 255)
             c = '?';
-        unsigned g = c - 32;
-        float step = spacing[face][g] * k;
-        if (x + step > start + width)
-            break;
-        fonts[face].draw((g % 16) * cell, (g / 16) * cell, cell, cell, roundf(x - k), roundf(y),
-                         cell * k, cell * k, &tint);
-        x += step;
+        return c - 32;
+    };
+    if (elapsedMs > 1200) {
+        float length = 0;
+        for (size_t i = 0; i < s.size();)
+            length += spacing[face][glyph(i)] * k;
+        float overflow = length - width;
+        if (overflow > 0) {
+            float phase = fmodf(float(elapsedMs) / 1000.f, 2.8f + overflow / 22.f);
+            x -= std::clamp((phase - 1.2f) * 22.f, 0.f, overflow);
+        }
+    }
+    C2D_ImageTint tint;
+    C2D_PlainImageTint(&tint, ink(color), 1);
+    for (size_t i = 0; i < s.size() && x < right;) {
+        unsigned g = glyph(i);
+        float origin = roundf(x - k);
+        int first = std::clamp(int(ceilf((left - origin) / k)), 0, cell);
+        int end = std::clamp(int(floorf((right - origin) / k)), 0, cell);
+        if (first < end)
+            fonts[face].draw((g % 16) * cell + first, (g / 16) * cell, end - first, cell,
+                             origin + first * k, roundf(y), (end - first) * k, cell * k, &tint);
+        x += spacing[face][g] * k;
     }
 }
 Texture &Design::art(int i, const std::vector<Track> &info, const std::vector<std::string> &paths) {

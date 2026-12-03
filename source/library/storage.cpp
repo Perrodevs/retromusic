@@ -92,9 +92,15 @@ bool saveRecords(const std::string &path, const Records &records) {
         return false;
     }
     if (exists(path)) {
-        remove(bak.c_str());
-        if (rename(path.c_str(), bak.c_str()))
-            return false;
+        Records existing;
+        if (!readFile(path, existing) && exists(bak)) {
+            if (remove(path.c_str()))
+                return false;
+        } else {
+            remove(bak.c_str());
+            if (rename(path.c_str(), bak.c_str()))
+                return false;
+        }
     }
     if (!rename(tmp.c_str(), path.c_str()))
         return true;
@@ -109,7 +115,7 @@ std::vector<Track> indexTracks(const Strings &paths, const std::string &cache, b
     for (auto &p : paths) {
         struct stat st{};
         stat(p.c_str(), &st);
-        auto key = std::to_string(st.st_size) + "/" + std::to_string(st.st_mtime);
+        auto key = "2/" + std::to_string(st.st_size) + "/" + std::to_string(st.st_mtime);
         auto it = previous.find(p);
         Track t;
         if (it != previous.end() && it->second.size() == 7 && it->second[0] == key) {

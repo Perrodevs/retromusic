@@ -29,6 +29,7 @@ RetroMusic.3dsx: RetroMusic.elf RetroMusic.smdh tools/scrub_sdk_paths.py $(RUNTI
 
 test:
 	python3 tests/host.py
+	python3 tests/audio_matrix.py
 	python3 tests/studio.py
 	python3 tests/media.py
 	python3 tests/state.py

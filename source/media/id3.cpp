@@ -39,12 +39,22 @@ std::string decode(const Byte *p, size_t n) {
         return {};
     unsigned enc = *p++;
     --n;
-    if (enc == 3)
-        return std::string((const char *)p, std::find(p, p + n, 0) - p);
     std::string out;
-    if (!enc) {
-        for (size_t i = 0; i < n && p[i]; ++i)
-            append(out, p[i]);
+    bool separator = false;
+    if (enc == 0 || enc == 3) {
+        for (size_t i = 0; i < n; ++i) {
+            if (!p[i]) {
+                separator = !out.empty();
+                continue;
+            }
+            if (separator)
+                out += " / ";
+            separator = false;
+            if (enc == 3)
+                out += static_cast<char>(p[i]);
+            else
+                append(out, p[i]);
+        }
         return out;
     }
     if (enc > 2)
@@ -54,8 +64,15 @@ std::string decode(const Byte *p, size_t n) {
     auto unit = [&](size_t k) { return le ? p[k] | (p[k + 1] << 8) : (p[k] << 8) | p[k + 1]; };
     for (; i + 1 < n; i += 2) {
         unsigned c = unit(i);
-        if (!c)
-            break;
+        if (!c) {
+            separator = !out.empty();
+            continue;
+        }
+        if (c == 0xfeff)
+            continue;
+        if (separator)
+            out += " / ";
+        separator = false;
         if (c >= 0xd800 && c <= 0xdbff && i + 3 < n) {
             unsigned lo = unit(i + 2);
             if (lo >= 0xdc00 && lo <= 0xdfff) {
@@ -84,7 +101,7 @@ Track readTags(const std::string &path) {
             if (len > left)
                 break;
             long start = ftell(f);
-            std::string id((char *)h, 4);
+            std::string id(reinterpret_cast<const char *>(h), 4);
             if (!h[9] &&
                 (id == "TIT2" || id == "TPE1" || id == "TALB" || id == "TCON" || id == "APIC")) {
                 std::vector<Byte> buf(std::min(len, 2048u));

@@ -26,6 +26,9 @@ int main(int argc, char **argv) {
     assert(loadRecords(file) == lists);
     assert(!saveRecords(file, {{"oversize", {std::string(8193, 'x')}}}));
     assert(loadRecords(file) == lists);
+    assert(saveRecords(file, reordered));
+    std::ofstream(file, std::ios::binary) << "bad";
+    assert(loadRecords(file) == lists);
     TrackQueue q(404);
     assert(q.current() == -1 && q.step(1, true, 0) == -1);
     q.set({2, 4, 0}, 4);
@@ -41,13 +44,13 @@ int main(int argc, char **argv) {
     q.shuffle(false, 4);
     assert(q.sequence() == std::vector<int>({2, 4, 0, 3}));
     auto music = root / "Music";
-    fs::create_directories(music / "Albums");
+    fs::create_directories(music / "...And The Sky Fell");
     assert(scanMusic(music.string()).empty());
     auto cache = (root / "index.bin").string();
     int previous = 0;
-    for (int n : {10, 100, 500, 1000}) {
+    for (int n : {1, 10, 100, 500, 1000}) {
         for (int i = previous; i < n; ++i)
-            fs::copy_file(argv[2], music / "Albums" / (std::to_string(i) + ".MP3"));
+            fs::copy_file(argv[2], music / "...And The Sky Fell" / (std::to_string(i) + ".MP3"));
         previous = n;
         auto paths = scanMusic(music.string());
         assert(int(paths.size()) == n);

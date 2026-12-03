@@ -38,6 +38,7 @@ void App::saveSession() {
 }
 void App::tick() {
     if (previousTrack != s.track && s.track >= 0) {
+        titleStart = osGetTime();
         updateHome(s.track);
         if (s.status == Status::Playing || s.status == Status::Paused) {
             auto &p = paths[s.track];

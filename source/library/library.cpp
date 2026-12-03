@@ -14,7 +14,7 @@ std::vector<std::string> scanMusic(const std::string &root) {
             continue;
         while (auto *e = readdir(dir)) {
             std::string name = e->d_name;
-            if (name.empty() || name.front() == '.')
+            if (name.empty() || (name.front() == '.' && name.compare(0, 3, "...") != 0))
                 continue;
             std::string path = folder + "/" + name;
             if (path.size() >= 768)

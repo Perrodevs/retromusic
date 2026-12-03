@@ -27,7 +27,7 @@ class Design {
     Design();
     unsigned textureBytes() const;
     void text(const std::string &s, float x, float y, float size, unsigned color = paper,
-              float width = 400);
+              float width = 400, u64 elapsedMs = 0);
     Texture &art(int i, const std::vector<Track> &info, const std::vector<std::string> &paths);
 };
 } // namespace ui
