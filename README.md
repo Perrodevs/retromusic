@@ -4,7 +4,9 @@
 
 An offline MP3 player built for two screens. The upper display turns album art into a Midnight palette, a rotating vinyl label or a visualizer driven by the playing PCM samples. The touchscreen keeps the library and transport within reach.
 
-**1.0.0-beta.1** · Day 02 of *30 Days, 30 Projects*. [Download the private beta ZIP](builds/1.0.0-beta.1/RetroMusic-1.0.0-beta.1.zip) · [Español](README.es.md) · [Release notes](docs/beta/RELEASE_NOTES.md)
+**1.0.0-beta.1** · Day 02 of *30 Days, 30 Projects*. [Download the beta](https://github.com/Perrodevs/retromusic/releases/tag/v1.0.0-beta.1) · [Español](README.es.md) · [Release notes](docs/beta/RELEASE_NOTES.md)
+
+The packaged binary ran in Azahar for 36 min 53 s with six tracks and zero recorded NDSP queue drains. The planned one-hour run ended early. Physical hardware testing remains pending.
 
 ![Native Album, Vinyl and Visualizer screens](assets/release/promo.jpg)
 
@@ -34,7 +36,7 @@ Extract the ZIP. Merge its **SD** folder into the root of your SD card. Supply t
 
 ## Compatibility and limits
 
-The ARMv6K build targets Homebrew Launcher on Old and New 3DS. See the [emulator measurements](docs/beta/QA.md) and [physical-console checklist](docs/beta/HARDWARE.md). Speaker/headphone routing, lid behavior and battery life require real devices. Indexing is synchronous. Large unindexed MP3s can take time to open. Playlists/history refer to file paths. Rename or move a file and it must be re-added. Glyph coverage is limited to Latin-1. ID3v2.2, globally unsynchronized tags, extended headers and non-MP3 codecs are outside this beta. Cover decoding is bounded to 2 MiB compressed, 1,048,576 pixels and 2,048 pixels per side.
+The ARMv6K build targets Homebrew Launcher on Old and New 3DS. See the [release candidate audit](docs/beta/FINAL_QA.md) and [physical-console checklist](docs/beta/HARDWARE.md). Speaker/headphone routing, lid behavior and battery life require real devices. Indexing is synchronous. Large unindexed MP3s can take time to open. Playlists/history refer to file paths. Rename or move a file and it must be re-added. Glyph coverage is limited to Latin-1. ID3v2.2, globally unsynchronized tags, extended headers and non-MP3 codecs are outside this beta. Cover decoding is bounded to 2 MiB compressed, 1,048,576 pixels and 2,048 pixels per side.
 
 ## Development
 

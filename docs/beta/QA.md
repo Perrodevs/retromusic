@@ -1,5 +1,7 @@
 # RetroMusic Midnight Edition · informe de la beta 1.0.0-beta.1
 
+Informe histórico de la compilación anterior. La [auditoría final del candidato](FINAL_QA.md) contiene las mediciones y los hashes vigentes.
+
 **3 de diciembre de 2026.** El ejecutable preparado para Homebrew Launcher se verificó en Azahar 2126.2 para macOS con límite de velocidad de 100 %, backend Vulkan y perfiles separados de Old y New 3DS. La sesión musical usó pistas y portadas propias de RetroMusic. La SD distribuida empieza vacía de música.
 
 ## Resultado de reproducción

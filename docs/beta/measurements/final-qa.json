@@ -1,0 +1,1360 @@
+{
+  "version": "1.0.0-beta.1",
+  "date": "2026-12-03",
+  "source": "61b9fb5",
+  "package_commit": "24ae8ee",
+  "hashes": {
+    "RetroMusic-1.0.0-beta.1.zip": "2bccf579ca95ee3303d76406a32b1623443983d5aed5238c5fbfb316a35fb32f",
+    "RetroMusic.3dsx": "b03daa51d5fe6ca27ed983d168c82aaeb482b7a8cd7c54d589d5d6976c21d086",
+    "RetroMusic.smdh": "e00bb08da05663c5221e6a9c890869d51b7b65456534b51a997a46bb44f77ed5"
+  },
+  "cases": [
+    {
+      "area": "Biblioteca",
+      "case": "Escaneo recursivo, ocultos, enlaces y apertura MP3",
+      "status": "Aprobada",
+      "evidence": "make test · OK: recursive library"
+    },
+    {
+      "area": "Audio",
+      "case": "Decodificación, fin, seek, cinco perfiles CBR/VBR y entradas inválidas",
+      "status": "Aprobada",
+      "evidence": "make test · OK: 5 MP3 encodings"
+    },
+    {
+      "area": "Herramientas",
+      "case": "Servidor del estudio y persistencia de galería histórica",
+      "status": "Aprobada",
+      "evidence": "make test · OK: preview, catalog"
+    },
+    {
+      "area": "Metadatos",
+      "case": "ID3v2.3/v2.4, UTF-8, artista múltiple, título largo y offset APIC",
+      "status": "Aprobada",
+      "evidence": "make test · OK: ID3v2.3/v2.4"
+    },
+    {
+      "area": "Metadatos",
+      "case": "500 etiquetas multilingües válidas generadas con semilla reproducible",
+      "status": "Aprobada",
+      "evidence": "make test · OK: 500 deterministic"
+    },
+    {
+      "area": "Herramientas",
+      "case": "Importación y tamaño de atlas por la herramienta histórica",
+      "status": "Aprobada",
+      "evidence": "make test · OK: local import"
+    },
+    {
+      "area": "Persistencia",
+      "case": "Estado, orden, nombres iguales en rutas distintas, caché y recuperación",
+      "status": "Aprobada",
+      "evidence": "make test · OK: playlist snapshots"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "English",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Default mode",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Settings volume",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Enable session",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Power saving toggle",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "About credits",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Favorite",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Append to queue",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Empty playlist",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Missing playlist path",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Create playlist",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "toggle adaptive 0 to 1",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "toggle adaptive 1 to 0",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "toggle resume 1 to 0",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "toggle resume 0 to 1",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Add two members",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Reorder members",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Rename playlist",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Playlist shuffle",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Ordered playlist",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Remove member",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Cancel deletion",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Delete playing list",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Audio survives deleting list",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Increase volume",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Four sort keys",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Keyboard Alpha",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Keyboard Bravo",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Keyboard zzzz",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Favorites filter",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Artist groups",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Album groups",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Genre groups",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "History filter",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Touch mode selector",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Manual scan",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Restart restore 0",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Restart restore 1",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Backup lists after interrupted write",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Restart restore 2",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Long playlist with punctuation",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Duplicate playlist preserves existing lists",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Touch seek to midpoint in pause",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Relative seek backwards and forwards",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "D-pad seek",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Repeated volume through all 11 values",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Previous and next return to track",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Session written on START",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Native saved session after clean restart",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Natural restart preserves lists",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Natural restart preserves library",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Natural restart preserves settings",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Interrupted playback restores latest on-disk checkpoint",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-ajustes",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-inicio",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-buscar",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-biblioteca",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-listas",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-transporte",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-modos",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-selector",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale es-ingles",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale en-settings",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale en-home",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale en-search",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale en-library",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale en-lists",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale en-player",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Locale en-selector",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Language switches during active playback",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Welcome after incomplete settings",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Missing saved song opens in Ready",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Welcome dismissal saved",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Migration of legacy favorites",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "UI rolls back playlist on write error",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles y persistencia",
+      "case": "Stored playlists visible after write failure",
+      "status": "Aprobada",
+      "evidence": "Pantalla o estado guardado del perfil temporal · rc-menu/cases.json"
+    },
+    {
+      "area": "Controles",
+      "case": "hold_favorite",
+      "status": "Aprobada",
+      "evidence": "Entrada física emulada · rc-stress/physical.json"
+    },
+    {
+      "area": "Controles",
+      "case": "combined_favorite_restored",
+      "status": "Aprobada",
+      "evidence": "Entrada física emulada · rc-stress/physical.json"
+    },
+    {
+      "area": "Controles",
+      "case": "combined_mode_change",
+      "status": "Aprobada",
+      "evidence": "Entrada física emulada · rc-stress/physical.json"
+    },
+    {
+      "area": "Controles",
+      "case": "edge_setting",
+      "status": "Aprobada",
+      "evidence": "Entrada física emulada · rc-stress/physical.json"
+    },
+    {
+      "area": "Controles",
+      "case": "physical_stop_and_replay",
+      "status": "Aprobada",
+      "evidence": "Entrada física emulada · rc-stress/physical.json"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Pista personal 1 · tres modos",
+      "status": "Aprobada",
+      "evidence": "Esperar índice real en reproducción, capturar los tres modos y leer modo y tiempo en pantalla"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Pista personal 2 · tres modos",
+      "status": "Aprobada",
+      "evidence": "Esperar índice real en reproducción, capturar los tres modos y leer modo y tiempo en pantalla"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Pista personal 3 · tres modos",
+      "status": "Aprobada",
+      "evidence": "Esperar índice real en reproducción, capturar los tres modos y leer modo y tiempo en pantalla"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Pista personal 4 · tres modos",
+      "status": "Aprobada",
+      "evidence": "Esperar índice real en reproducción, capturar los tres modos y leer modo y tiempo en pantalla"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Pista personal 5 · tres modos",
+      "status": "Aprobada",
+      "evidence": "Esperar índice real en reproducción, capturar los tres modos y leer modo y tiempo en pantalla"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Pista personal 6 · tres modos",
+      "status": "Aprobada",
+      "evidence": "Esperar índice real en reproducción, capturar los tres modos y leer modo y tiempo en pantalla"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Color de fondo adaptativo · upper",
+      "status": "Aprobada",
+      "evidence": "5 colores distintos en el mismo píxel de seis capturas de Álbum"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Color de fondo adaptativo · lower",
+      "status": "Aprobada",
+      "evidence": "5 colores distintos en el mismo píxel de seis capturas de Álbum"
+    },
+    {
+      "area": "Estrés",
+      "case": "next",
+      "status": "Aprobada",
+      "evidence": "100 estados observados / 100 pulsaciones por comparación de fotogramas"
+    },
+    {
+      "area": "Estrés",
+      "case": "pause_resume",
+      "status": "Aprobada",
+      "evidence": "200 estados observados / 200 pulsaciones por comparación de fotogramas"
+    },
+    {
+      "area": "Estrés",
+      "case": "mode",
+      "status": "Aprobada",
+      "evidence": "100 estados observados / 102 pulsaciones por comparación de fotogramas"
+    },
+    {
+      "area": "Estrés",
+      "case": "tab",
+      "status": "Aprobada",
+      "evidence": "100 estados observados / 101 pulsaciones por comparación de fotogramas"
+    },
+    {
+      "area": "Audio",
+      "case": "Repetición de lista",
+      "status": "Aprobada",
+      "evidence": "Última pista a seis segundos · rc-repeat/result.json"
+    },
+    {
+      "area": "Audio",
+      "case": "Repetición individual",
+      "status": "Aprobada",
+      "evidence": "Última pista a seis segundos · rc-repeat/result.json"
+    },
+    {
+      "area": "Audio",
+      "case": "Fin de cola sin repetición",
+      "status": "Aprobada",
+      "evidence": "Última pista a seis segundos · rc-repeat/result.json"
+    },
+    {
+      "area": "Audio",
+      "case": "Empty file",
+      "status": "Aprobada",
+      "evidence": "Estado nativo de la pista y escaneo en SD temporal"
+    },
+    {
+      "area": "Audio",
+      "case": "Non-MP3 data with MP3 extension",
+      "status": "Aprobada",
+      "evidence": "Estado nativo de la pista y escaneo en SD temporal"
+    },
+    {
+      "area": "Audio",
+      "case": "Recovery from invalid input and end of partial MP3",
+      "status": "Aprobada",
+      "evidence": "Estado nativo de la pista y escaneo en SD temporal"
+    },
+    {
+      "area": "Audio",
+      "case": "Wrong extension excluded",
+      "status": "Aprobada",
+      "evidence": "Estado nativo de la pista y escaneo en SD temporal"
+    },
+    {
+      "area": "Carátulas",
+      "case": "local JPEG",
+      "status": "Aprobada",
+      "evidence": "Pantalla y pico digital 0.727 · rc-repeat/art.json"
+    },
+    {
+      "area": "Carátulas",
+      "case": "embedded PNG",
+      "status": "Aprobada",
+      "evidence": "Pantalla y pico digital 0.673 · rc-repeat/art.json"
+    },
+    {
+      "area": "Carátulas",
+      "case": "unreadable image",
+      "status": "Aprobada",
+      "evidence": "Pantalla y pico digital 0.565 · rc-repeat/art.json"
+    },
+    {
+      "area": "Carátulas",
+      "case": "oversize image",
+      "status": "Aprobada",
+      "evidence": "Pantalla y pico digital 0.067 · rc-repeat/art.json"
+    },
+    {
+      "area": "Carátulas",
+      "case": "restored local PNG",
+      "status": "Aprobada",
+      "evidence": "Pantalla y pico digital 0.840 · rc-repeat/art.json"
+    },
+    {
+      "area": "Audio",
+      "case": "Respuesta a tono, silencio digital y tono de mayor amplitud",
+      "status": "Aprobada",
+      "evidence": "{'peaks': [0.91868895, 0.0, 0.45603752], 'mean_pixel_delta': [22.2492, 36.2755], 'pass': True, 'peak_ratio_test': False, 'bar_height_pixels': [105, 4, 195]}"
+    },
+    {
+      "area": "Audio",
+      "case": "Nivel digital mediano de tono y silencio",
+      "status": "Aprobada",
+      "evidence": "[0.09663076176521564, 0.0, 0.32279105514842615]"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "marquee",
+      "status": "Aprobada",
+      "evidence": "Diferencia media por canal en región fija 19.521 sobre 255"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "vinyl_playing",
+      "status": "Aprobada",
+      "evidence": "Diferencia media por canal en región fija 0.5302 sobre 255"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "vinyl_paused",
+      "status": "Aprobada",
+      "evidence": "Diferencia media por canal en región fija 0.0 sobre 255"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "visualizer_signal_pause",
+      "status": "Aprobada",
+      "evidence": "Diferencia media por canal en región fija 7.154 sobre 255"
+    },
+    {
+      "area": "Dibujo nativo",
+      "case": "Pausa inicial, desplazamiento, pausa final y reinicio al cambiar de canción",
+      "status": "Aprobada",
+      "evidence": "{'initial_hold': 0.0, 'motion': 29.8671, 'final_hold': 0.0, 'reset_to_start': 0.0, 'distance_between_ends': 33.06}"
+    },
+    {
+      "area": "Controles",
+      "case": "Desplazamiento vertical de las filas",
+      "status": "Aprobada",
+      "evidence": "Arrastre de 50 px nativos en biblioteca, cambio en región de filas"
+    },
+    {
+      "area": "Audio",
+      "case": "Continuidad de salida y tono de referencia de 310 Hz",
+      "status": "Aprobada",
+      "evidence": "Hz 312.9482071713147\nsamples 481920 peak 0.095139265 buffers 251 silent_buffers 0 longest_silent_run 0 max_pts_gap_s 4.099274519830942e-08 seconds 5.0200000000040745"
+    },
+    {
+      "area": "Persistencia",
+      "case": "Error de escritura en un volumen simulado con límite de archivo",
+      "status": "Aprobada",
+      "evidence": "RLIMIT_FSIZE · host macOS, fallo durante escritura/cierre"
+    },
+    {
+      "area": "Escaneo",
+      "case": "0 pistas · empty",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 26 ms + índice 39 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "1 pistas · cold",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 67 ms + índice 184 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "1 pistas · warm",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 67 ms + índice 90 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "10 pistas · cold",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 376 ms + índice 775 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "10 pistas · warm",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 377 ms + índice 367 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "100 pistas · cold",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 444 ms + índice 6769 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "100 pistas · warm",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 377 ms + índice 3411 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "500 pistas · cold",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 629 ms + índice 33545 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "500 pistas · warm",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 596 ms + índice 16745 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "1000 pistas · cold",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 899 ms + índice 66993 ms"
+    },
+    {
+      "area": "Escaneo",
+      "case": "1000 pistas · warm",
+      "status": "Aprobada",
+      "evidence": "Conteo verificado; enumeración 878 ms + índice 33563 ms"
+    },
+    {
+      "area": "Paquete",
+      "case": "Compilación independiente 3DSX y SMDH idénticos",
+      "status": "Aprobada",
+      "evidence": "git archive, make, cmp, host suite y arranque del ejecutable extraído"
+    },
+    {
+      "area": "Paquete",
+      "case": "CRC, manifiesto SHA-256 interno y suma externa",
+      "status": "Aprobada",
+      "evidence": "unzip + shasum; revisión del inventario de distribución"
+    },
+    {
+      "area": "Git",
+      "case": "Historial auditado por Gitleaks",
+      "status": "Aprobada",
+      "evidence": "gitleaks git --redact, historial hasta el commit del paquete"
+    },
+    {
+      "area": "Seguridad",
+      "case": "Clang Static Analyzer · módulos portables",
+      "status": "Aprobada",
+      "evidence": "C++ portátil, host macOS"
+    },
+    {
+      "area": "Biblioteca personal",
+      "case": "Pista personal 1 · copia, PCM, etiquetas y JPEG",
+      "status": "Aprobada",
+      "evidence": "Huella de archivo y PCM verificados localmente; duración 301.20 s"
+    },
+    {
+      "area": "Biblioteca personal",
+      "case": "Pista personal 2 · copia, PCM, etiquetas y JPEG",
+      "status": "Aprobada",
+      "evidence": "Huella de archivo y PCM verificados localmente; duración 285.60 s"
+    },
+    {
+      "area": "Biblioteca personal",
+      "case": "Pista personal 3 · copia, PCM, etiquetas y JPEG",
+      "status": "Aprobada",
+      "evidence": "Huella de archivo y PCM verificados localmente; duración 192.74 s"
+    },
+    {
+      "area": "Biblioteca personal",
+      "case": "Pista personal 4 · copia, PCM, etiquetas y JPEG",
+      "status": "Aprobada",
+      "evidence": "Huella de archivo y PCM verificados localmente; duración 208.07 s"
+    },
+    {
+      "area": "Biblioteca personal",
+      "case": "Pista personal 5 · copia, PCM, etiquetas y JPEG",
+      "status": "Aprobada",
+      "evidence": "Huella de archivo y PCM verificados localmente; duración 587.85 s"
+    },
+    {
+      "area": "Biblioteca personal",
+      "case": "Pista personal 6 · copia, PCM, etiquetas y JPEG",
+      "status": "Aprobada",
+      "evidence": "Huella de archivo y PCM verificados localmente; duración 377.38 s"
+    },
+    {
+      "area": "Audio",
+      "case": "Fin natural de pista 1 y siguiente índice",
+      "status": "Aprobada",
+      "evidence": "Duración 377.38 s; pares de últimas y primeras posiciones observadas [(377.7, 6.51), (230.64, 0.04)]"
+    },
+    {
+      "area": "Audio",
+      "case": "Fin natural de pista 2 y siguiente índice",
+      "status": "Aprobada",
+      "evidence": "Duración 587.85 s; pares de últimas y primeras posiciones observadas [(587.18, 6.03)]"
+    },
+    {
+      "area": "Audio",
+      "case": "Fin natural de pista 3 y siguiente índice",
+      "status": "Aprobada",
+      "evidence": "Duración 285.60 s; pares de últimas y primeras posiciones observadas [(285.6, 8.34)]"
+    },
+    {
+      "area": "Audio",
+      "case": "Fin natural de pista 4 y siguiente índice",
+      "status": "Aprobada",
+      "evidence": "Duración 301.20 s; pares de últimas y primeras posiciones observadas [(298.68, 5.91)]"
+    },
+    {
+      "area": "Audio",
+      "case": "Fin natural de pista 5 y siguiente índice",
+      "status": "Aprobada",
+      "evidence": "Duración 192.74 s; pares de últimas y primeras posiciones observadas [(186.12, 1.7)]"
+    },
+    {
+      "area": "Audio",
+      "case": "Fin natural de pista 6 y siguiente índice",
+      "status": "Aprobada",
+      "evidence": "Duración 208.07 s; pares de últimas y primeras posiciones observadas [(201.92, 0.38)]"
+    },
+    {
+      "area": "Estabilidad",
+      "case": "Una hora real de música en Azahar Old 3DS",
+      "status": "Interrumpida",
+      "evidence": "Seguimiento cerrado a los 2,213.05 s antes del objetivo de 3,600 s."
+    },
+    {
+      "area": "Audio",
+      "case": "Seis pistas por avance natural en el perfil Old",
+      "status": "Aprobada",
+      "evidence": "6 índices distintos y 7 cambios naturales"
+    },
+    {
+      "area": "Audio",
+      "case": "Muestreo digital independiente durante las seis pistas",
+      "status": "Aprobada",
+      "evidence": "6 observaciones de ScreenCaptureKit"
+    },
+    {
+      "area": "Consola física",
+      "case": "Old Nintendo 3DS",
+      "status": "Bloqueada",
+      "evidence": "Requiere consola. Altavoces, auriculares, táctil, botones, suspensión, batería y estabilidad. Ver HARDWARE.md"
+    },
+    {
+      "area": "Consola física",
+      "case": "Old Nintendo 3DS XL",
+      "status": "Bloqueada",
+      "evidence": "Requiere consola. Altavoces, auriculares, táctil, botones, suspensión, batería y estabilidad. Ver HARDWARE.md"
+    },
+    {
+      "area": "Consola física",
+      "case": "Nintendo 2DS",
+      "status": "Bloqueada",
+      "evidence": "Requiere consola. Altavoces, auriculares, táctil, botones, suspensión, batería y estabilidad. Ver HARDWARE.md"
+    },
+    {
+      "area": "Consola física",
+      "case": "New Nintendo 3DS",
+      "status": "Bloqueada",
+      "evidence": "Requiere consola. Altavoces, auriculares, táctil, botones, suspensión, batería y estabilidad. Ver HARDWARE.md"
+    },
+    {
+      "area": "Consola física",
+      "case": "New Nintendo 3DS XL",
+      "status": "Bloqueada",
+      "evidence": "Requiere consola. Altavoces, auriculares, táctil, botones, suspensión, batería y estabilidad. Ver HARDWARE.md"
+    },
+    {
+      "area": "Consola física",
+      "case": "New Nintendo 2DS XL",
+      "status": "Bloqueada",
+      "evidence": "Requiere consola. Altavoces, auriculares, táctil, botones, suspensión, batería y estabilidad. Ver HARDWARE.md"
+    },
+    {
+      "area": "Persistencia",
+      "case": "Corte de alimentación mientras escribe en una tarjeta SD física",
+      "status": "Bloqueada",
+      "evidence": "Se probó cierre forzado y respaldo en Azahar. El comportamiento eléctrico depende de la tarjeta."
+    },
+    {
+      "area": "Rendimiento",
+      "case": "Perfil de GPU independiente por pantalla y tiempo aislado de descompresión",
+      "status": "Sin ejecutar",
+      "evidence": "Instrumentación actual mide un frame conjunto y latencia visible de cambio de portada."
+    },
+    {
+      "area": "Localización",
+      "case": "Recorrido exhaustivo de cada cadena en los dos idiomas",
+      "status": "Sin ejecutar",
+      "evidence": "Se ejercitaron ambos idiomas. La revisión visual exhaustiva de cada combinación de pantalla y cadena sigue pendiente."
+    },
+    {
+      "area": "Audio",
+      "case": "Distorsión y continuidad muestra por muestra durante la hora completa",
+      "status": "Sin ejecutar",
+      "evidence": "Se registraron estados NDSP toda la sesión y fragmentos digitales. No hay captura PCM continua de una hora."
+    }
+  ],
+  "counts": {
+    "Aprobada": 151,
+    "Interrumpida": 1,
+    "Bloqueada": 7,
+    "Sin ejecutar": 3
+  },
+  "soak": {
+    "seconds": 2213.05,
+    "guest_seconds": 2202.529,
+    "guest_to_wall_percent": 99.52,
+    "host_samples": 221,
+    "guest_samples": 221,
+    "tracks": 6,
+    "transitions": 7,
+    "drains": 0,
+    "host_rss_kib": {
+      "min": 175968,
+      "median": 245776,
+      "max": 453216
+    },
+    "host_cpu_percent": {
+      "min": 7.6,
+      "median": 9.6,
+      "max": 19.8
+    },
+    "heap_bytes": {
+      "min": 188640,
+      "median": 189432,
+      "max": 189760
+    },
+    "linear_free_bytes": {
+      "min": 27362304,
+      "median": 27886592,
+      "max": 28148736
+    },
+    "texture_bytes": {
+      "min": 2359296,
+      "median": 2621440,
+      "max": 3145728
+    },
+    "decode_us": {
+      "min": 1.0,
+      "median": 2936.0,
+      "max": 13287.0
+    }
+  },
+  "modes": {
+    "Álbum": {
+      "samples": 78,
+      "fps": {
+        "min": 55.93,
+        "median": 58.545,
+        "max": 59.73
+      },
+      "frame_interval_ms": {
+        "min": 16.742,
+        "median": 17.081,
+        "max": 17.879
+      },
+      "processing_ms": {
+        "min": 1.036,
+        "median": 1.363,
+        "max": 4.837
+      },
+      "drawing_ms": {
+        "min": 0.498,
+        "median": 0.498,
+        "max": 4.068
+      }
+    },
+    "Vinilo": {
+      "samples": 72,
+      "fps": {
+        "min": 56.33,
+        "median": 58.545,
+        "max": 59.73
+      },
+      "frame_interval_ms": {
+        "min": 16.742,
+        "median": 17.081,
+        "max": 17.753
+      },
+      "processing_ms": {
+        "min": 1.29,
+        "median": 1.485,
+        "max": 3.739
+      },
+      "drawing_ms": {
+        "min": 0.498,
+        "median": 0.498,
+        "max": 0.542
+      }
+    },
+    "Visualizador": {
+      "samples": 71,
+      "fps": {
+        "min": 57.54,
+        "median": 58.54,
+        "max": 59.73
+      },
+      "frame_interval_ms": {
+        "min": 16.742,
+        "median": 17.082,
+        "max": 17.379
+      },
+      "processing_ms": {
+        "min": 1.12,
+        "median": 1.448,
+        "max": 4.995
+      },
+      "drawing_ms": {
+        "min": 0.498,
+        "median": 0.498,
+        "max": 0.542
+      }
+    }
+  },
+  "stress": {
+    "next": {
+      "requested": 100,
+      "confirmed": 100,
+      "inputs": 100,
+      "elapsed_to_observed_s": {
+        "min": 0.459,
+        "median": 0.475,
+        "max": 0.733
+      }
+    },
+    "pause_resume": {
+      "requested": 200,
+      "confirmed": 200,
+      "inputs": 200,
+      "elapsed_to_observed_s": {
+        "min": 0.45,
+        "median": 0.476,
+        "max": 0.641
+      }
+    },
+    "mode": {
+      "requested": 100,
+      "confirmed": 100,
+      "inputs": 102,
+      "elapsed_to_observed_s": {
+        "min": 0.442,
+        "median": 0.468,
+        "max": 0.563
+      }
+    },
+    "tab": {
+      "requested": 100,
+      "confirmed": 100,
+      "inputs": 101,
+      "elapsed_to_observed_s": {
+        "min": 0.466,
+        "median": 0.477,
+        "max": 0.54
+      }
+    }
+  },
+  "scale": [
+    {
+      "kind": "empty",
+      "tracks": 0,
+      "enum_ms": 26,
+      "metadata_ms": 39,
+      "start_to_index_s": 3.74,
+      "linear_free": 28935168,
+      "heap": 116928,
+      "textures": 1572864
+    },
+    {
+      "kind": "cold",
+      "tracks": 1,
+      "enum_ms": 67,
+      "metadata_ms": 184,
+      "start_to_index_s": 3.12,
+      "linear_free": 28935168,
+      "heap": 117208,
+      "textures": 1572864
+    },
+    {
+      "kind": "warm",
+      "tracks": 1,
+      "enum_ms": 67,
+      "metadata_ms": 90,
+      "start_to_index_s": 2.83,
+      "linear_free": 28935168,
+      "heap": 117208,
+      "textures": 1572864
+    },
+    {
+      "kind": "cold",
+      "tracks": 10,
+      "enum_ms": 376,
+      "metadata_ms": 775,
+      "start_to_index_s": 3.74,
+      "linear_free": 28935168,
+      "heap": 118920,
+      "textures": 1572864
+    },
+    {
+      "kind": "warm",
+      "tracks": 10,
+      "enum_ms": 377,
+      "metadata_ms": 367,
+      "start_to_index_s": 3.43,
+      "linear_free": 28935168,
+      "heap": 118920,
+      "textures": 1572864
+    },
+    {
+      "kind": "cold",
+      "tracks": 100,
+      "enum_ms": 444,
+      "metadata_ms": 6769,
+      "start_to_index_s": 9.79,
+      "linear_free": 28935168,
+      "heap": 136136,
+      "textures": 1572864
+    },
+    {
+      "kind": "warm",
+      "tracks": 100,
+      "enum_ms": 377,
+      "metadata_ms": 3411,
+      "start_to_index_s": 6.46,
+      "linear_free": 28935168,
+      "heap": 136136,
+      "textures": 1572864
+    },
+    {
+      "kind": "cold",
+      "tracks": 500,
+      "enum_ms": 629,
+      "metadata_ms": 33545,
+      "start_to_index_s": 36.5,
+      "linear_free": 28935168,
+      "heap": 209304,
+      "textures": 1572864
+    },
+    {
+      "kind": "warm",
+      "tracks": 500,
+      "enum_ms": 596,
+      "metadata_ms": 16745,
+      "start_to_index_s": 20.11,
+      "linear_free": 28935168,
+      "heap": 209304,
+      "textures": 1572864
+    },
+    {
+      "kind": "cold",
+      "tracks": 1000,
+      "enum_ms": 899,
+      "metadata_ms": 66993,
+      "start_to_index_s": 70.55,
+      "linear_free": 28935168,
+      "heap": 301656,
+      "textures": 1572864
+    },
+    {
+      "kind": "warm",
+      "tracks": 1000,
+      "enum_ms": 878,
+      "metadata_ms": 33563,
+      "start_to_index_s": 38.01,
+      "linear_free": 28935168,
+      "heap": 301656,
+      "textures": 1572864
+    }
+  ],
+  "touch": {
+    "rows_drag_delta": 13.741445427728612,
+    "key_to_cover_seconds": [
+      2.469,
+      0.491
+    ],
+    "no_distinct_cover": 4
+  },
+  "signal": {
+    "peaks": [
+      0.91868895,
+      0.0,
+      0.45603752
+    ],
+    "mean_pixel_delta": [
+      22.2492,
+      36.2755
+    ],
+    "pass": true,
+    "peak_ratio_test": false,
+    "bar_height_pixels": [
+      105,
+      4,
+      195
+    ],
+    "median_rms": [
+      0.09663076176521564,
+      0.0,
+      0.32279105514842615
+    ]
+  },
+  "continuous": {},
+  "completion": [
+    {
+      "index": 0,
+      "duration_s": 377.38,
+      "transitions": [
+        [
+          377.7,
+          6.51
+        ],
+        [
+          230.64,
+          0.04
+        ]
+      ],
+      "covered": true
+    },
+    {
+      "index": 1,
+      "duration_s": 587.85,
+      "transitions": [
+        [
+          587.18,
+          6.03
+        ]
+      ],
+      "covered": true
+    },
+    {
+      "index": 2,
+      "duration_s": 285.6,
+      "transitions": [
+        [
+          285.6,
+          8.34
+        ]
+      ],
+      "covered": true
+    },
+    {
+      "index": 3,
+      "duration_s": 301.2,
+      "transitions": [
+        [
+          298.68,
+          5.91
+        ]
+      ],
+      "covered": true
+    },
+    {
+      "index": 4,
+      "duration_s": 192.74,
+      "transitions": [
+        [
+          186.12,
+          1.7
+        ]
+      ],
+      "covered": true
+    },
+    {
+      "index": 5,
+      "duration_s": 208.07,
+      "transitions": [
+        [
+          201.92,
+          0.38
+        ]
+      ],
+      "covered": true
+    }
+  ]
+}

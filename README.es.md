@@ -4,7 +4,9 @@
 
 Reproductor MP3 sin conexión. La pantalla superior toma sus colores de la portada y ofrece Álbum, Vinilo y Visualizador. La pantalla táctil mantiene el mini reproductor mientras recorres la biblioteca.
 
-**1.0.0-beta.1** · Día 02 de *30 Days, 30 Projects*. [Descargar ZIP privado](builds/1.0.0-beta.1/RetroMusic-1.0.0-beta.1.zip) · [English](README.md) · [Notas de versión](docs/beta/RELEASE_NOTES.md)
+**1.0.0-beta.1** · Día 02 de *30 Days, 30 Projects*. [Descargar la beta](https://github.com/Perrodevs/retromusic/releases/tag/v1.0.0-beta.1) · [English](README.md) · [Notas de versión](docs/beta/RELEASE_NOTES.md)
+
+El binario del ZIP se probó en Azahar durante 36 min 53 s con seis pistas y cero vaciados de la cola NDSP registrados. La sesión prevista de una hora se interrumpió. Las pruebas en consola física siguen pendientes.
 
 ![Capturas nativas de RetroMusic](assets/release/promo.jpg)
 
@@ -24,7 +26,7 @@ Extrae el ZIP y combina el contenido de **SD** con la raíz de tu tarjeta. La ap
 
 Compila con `make -j4` y devkitARM, libctru, Citro2D, Citro3D y 3dstools. Ejecuta `make test` para las pruebas de host. El hilo de audio controla dr_mp3 y NDSP. La interfaz gestiona las texturas, el teclado, la navegación y los datos persistentes. [Arquitectura y compilación](docs/beta/BUILD.md)
 
-El objetivo es Old y New 3DS. La verificación disponible corresponde a emulación. El límite es de 2,048 pistas, el índice se construye de forma síncrona y algunos MP3 grandes tardan en abrirse. Al mover un archivo hay que volver a añadirlo a sus listas. La fuente cubre Latin-1. Las portadas están limitadas a 2 MiB comprimidos y un megapíxel. La restauración guarda pista y posición, mientras la cola de trabajo vive en memoria. [Informe de pruebas](docs/beta/QA.md) · [Protocolo para consola física](docs/beta/HARDWARE.md)
+El objetivo es Old y New 3DS. La verificación disponible corresponde a emulación. El límite es de 2,048 pistas, el índice se construye de forma síncrona y algunos MP3 grandes tardan en abrirse. Al mover un archivo hay que volver a añadirlo a sus listas. La fuente cubre Latin-1. Las portadas están limitadas a 2 MiB comprimidos y un megapíxel. La restauración guarda pista y posición, mientras la cola de trabajo vive en memoria. [Auditoría final del candidato](docs/beta/FINAL_QA.md) · [Protocolo para consola física](docs/beta/HARDWARE.md)
 
 ## Créditos y próximas versiones
 
