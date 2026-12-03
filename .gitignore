@@ -1,0 +1,7 @@
+.DS_Store
+/build/
+/RetroMusic.3dsx
+/RetroMusic.elf
+/RetroMusic.smdh
+/local/
+__pycache__/
