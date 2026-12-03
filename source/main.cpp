@@ -14,7 +14,7 @@ using namespace ui;
 namespace {
 const char* tabs[]={"Inicio","Buscar","Biblioteca","Buddy"};
 const char* modes[]={"Álbum","Buddy","Vinilo","Visualizador"};
-const char* filters[]={"Todas","Favoritas","Artistas"};
+const char* filters[]={"Todas","Favoritas","Artista"};
 const std::string config="sdmc:/3ds/RetroMusic/";
 std::string timecode(float s){char b[20];int n=std::max(0,(int)s);snprintf(b,sizeof b,"%d:%02d",n/60,n%60);return b;}
 std::string lower(std::string s){for(auto& c:s)c=std::tolower((unsigned char)c);return s;}
@@ -29,6 +29,8 @@ struct App {
     Buddies buddies;
     std::set<std::string> fav;
     std::vector<int> rows;
+    std::vector<std::string> artists;
+    size_t artistIndex=0;
     int tab=0,mode=0,filter=0,cursor=0,first=0,buddyFirst=0,previousTrack=-1;
     bool choosing=false,typing=false,shuffle=false;
     std::string query,notice;
@@ -38,7 +40,12 @@ struct App {
     unsigned accent=lav;
     App(){
         mkdir("sdmc:/3ds",0777);mkdir(config.c_str(),0777);
-        for(auto& p:paths)info.push_back(readTags(p));
+        std::set<std::string> artistNames;
+        for(auto& p:paths){
+            info.push_back(readTags(p));
+            artistNames.insert(info.back().artist);
+        }
+        artists.assign(artistNames.begin(),artistNames.end());
         std::ifstream f(config+"favorites.txt");std::string p;while(std::getline(f,p))fav.insert(p);
         srand(osGetTime());refresh();
     }
@@ -54,9 +61,9 @@ struct App {
         rows.clear();auto q=lower(query);
         for(int i=0;i<(int)paths.size();++i){auto& t=info[i];
             if(tab==2&&filter==1&&!fav.count(paths[i]))continue;
+            if(tab==2&&filter==2&&!artists.empty()&&t.artist!=artists[artistIndex])continue;
             if(tab==1&&lower(t.title+" "+t.artist+" "+t.album).find(q)==std::string::npos)continue;
             rows.push_back(i);}
-        if(tab==2&&filter==2)std::stable_sort(rows.begin(),rows.end(),[&](int a,int b){return info[a].artist<info[b].artist;});
         cursor=std::clamp(cursor,0,std::max(0,(int)rows.size()-1));
         first=cursor/3*3;
     }
@@ -90,7 +97,9 @@ struct App {
             else if(y>=119){if(x<156){openTab(2);filter=1;refresh();}else openTab(3);}
             return;
         }
-        if(y>=34&&y<61){if(tab==1){typing=true;return;}filter=std::min(2,x/106);cursor=0;refresh();return;}
+        if(y>=34&&y<61){if(tab==1){typing=true;return;}int next=std::min(2,x/106);
+            if(next==2&&filter==2&&!artists.empty())artistIndex=(artistIndex+1)%artists.size();
+            filter=next;cursor=0;refresh();return;}
         if(y>=63&&y<157){int pos=first+(y-63)/31;if(pos<(int)rows.size()){cursor=pos;play(rows[pos]);}}
         if(y>=157&&rows.size()>3){cursor=x<160?std::max(0,first-3):std::min((int)rows.size()-1,first+3);first=cursor/3*3;}
     }
@@ -167,7 +176,9 @@ struct App {
             round(164,124,148,34,8,card);icon(3,181,141,accent);d.text("Music Buddies",195,131,13);
         }else{
             if(tab==1){round(8,34,304,25,10,card);icon(1,22,47,soft);d.text(query.empty()?"Buscar canción, artista o álbum":query,37,37,12,soft,264);}
-            else for(int j=0;j<3;++j){round(7+j*104,34,98,23,10,j==filter?mix(card,accent,.28f):card);d.text(filters[j],19+j*104,37,11,j==filter?paper:soft);}
+            else for(int j=0;j<3;++j){round(7+j*104,34,98,23,10,j==filter?mix(card,accent,.28f):card);std::string title=filters[j];
+                if(j==2&&filter==2&&!artists.empty())title=artists[artistIndex].empty()?"Sin artista":artists[artistIndex];
+                d.text(title,16+j*104,37,11,j==filter?paper:soft,84);}
             for(int j=0;j<3&&first+j<(int)rows.size();++j){int idx=rows[first+j];int y=63+j*31;
                 round(7,y,306,29,6,first+j==cursor?mix(card,accent,.12f):card);
                 d.art(idx,info,paths).fit(11,y+2,25,25);

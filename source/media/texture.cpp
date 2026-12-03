@@ -22,7 +22,7 @@ bool Texture::load(const std::string& path,long offset,unsigned bytes,int limit)
     if(!bytes||bytes>(2u<<20)||fseek(f,offset,SEEK_SET)){fclose(f);return false;}
     std::vector<u8> raw(bytes);bool ok=fread(raw.data(),1,bytes,f)==bytes;fclose(f);
     int w,h,c;
-    if(!ok||!stbi_info_from_memory(raw.data(),bytes,&w,&h,&c)||w*h>1024*1024)return false;
+    if(!ok||!stbi_info_from_memory(raw.data(),bytes,&w,&h,&c)||w<1||h<1||w>2048||h>2048||w*h>1024*1024)return false;
     u8* pixels=stbi_load_from_memory(raw.data(),bytes,&w,&h,&c,4);if(!pixels)return false;
     float scale=std::min(1.f,(float)limit/std::max(w,h));
     int dw=std::max(1,(int)(w*scale)),dh=std::max(1,(int)(h*scale));
@@ -40,7 +40,7 @@ bool Texture::load(const std::string& path,long offset,unsigned bytes,int limit)
         if(x<dw&&y<dh&&p[3]>127)hist[(p[0]>>5)*64+(p[1]>>5)*8+(p[2]>>5)]++;
     }
     unsigned n=std::max_element(hist.begin(),hist.end())-hist.begin();
-    auto light=[](unsigned channel){return 90+channel*20;};
+    auto light=[](unsigned channel){return 141+channel*15;};
     dominant=(light(n>>6)<<16)|(light((n>>3)&7)<<8)|light(n&7);
     C3D_TexFlush(&tex);stbi_image_free(pixels);return true;
 }
