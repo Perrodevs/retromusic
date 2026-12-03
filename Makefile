@@ -20,8 +20,9 @@ RetroMusic.elf: $(OBJ) tools/armv6k.specs
 RetroMusic.smdh: assets/branding/icon.png
 	$(TOOLS)/smdhtool --create RetroMusic 'Midnight Edition | Offline MP3 player' PolloDEV $< $@
 
-RetroMusic.3dsx: RetroMusic.elf RetroMusic.smdh $(wildcard assets/native/*)
+RetroMusic.3dsx: RetroMusic.elf RetroMusic.smdh tools/scrub_sdk_paths.py $(wildcard assets/native/*)
 	$(TOOLS)/3dsxtool $< $@ --smdh=RetroMusic.smdh --romfs=assets/native
+	python3 tools/scrub_sdk_paths.py $@
 
 test:
 	python3 tests/host.py

@@ -96,6 +96,15 @@ Design::Design() {
         }
     }
 }
+unsigned Design::textureBytes() const {
+    auto bytes = [](const Texture &t) {
+        return t.valid ? unsigned(t.tex.width) * t.tex.height * 4u : 0u;
+    };
+    unsigned total = bytes(record) + bytes(fonts[0]) + bytes(fonts[1]);
+    for (auto &item : cache)
+        total += bytes(item.image);
+    return total;
+}
 void Design::text(const std::string &s, float x, float y, float size, unsigned color, float width) {
     int face = size >= 16;
     int cell = face ? 32 : 16;

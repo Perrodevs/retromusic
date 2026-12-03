@@ -5,7 +5,7 @@
 #include <fstream>
 #include <sys/stat.h>
 namespace {
-constexpr size_t budget = 16 * 1024 * 1024;
+constexpr size_t budget = 4 * 1024 * 1024;
 bool exists(const std::string &p) {
     struct stat st{};
     return stat(p.c_str(), &st) == 0;
@@ -33,12 +33,18 @@ bool readFile(const std::string &path, Records &result) {
     bool ok =
         fread(magic, 1, 4, f) == 4 && !memcmp(magic, "RMS1", 4) && fread(&n, 4, 1, f) == 1 && n <= 4096;
     Records data;
+    size_t fields = 0;
     for (uint32_t i = 0; ok && i < n; ++i) {
         std::string k;
         uint32_t count;
         ok = take(f, k) && !data.count(k) && fread(&count, 4, 1, f) == 1 && count <= 4096;
         if (!ok)
             break;
+        fields += count;
+        if (fields > 32768) {
+            ok = false;
+            break;
+        }
         auto &vals = data[k];
         for (uint32_t j = 0; ok && j < count; ++j) {
             std::string v;
@@ -67,9 +73,11 @@ bool saveRecords(const std::string &path, const Records &records) {
         return false;
     uint32_t n = records.size();
     bool ok = n <= 4096 && fwrite("RMS1", 1, 4, f) == 4 && fwrite(&n, 4, 1, f) == 1;
+    size_t fields = 0;
     for (auto &[k, vs] : records) {
         uint32_t count = vs.size();
-        ok = ok && count <= 4096 && put(f, k) && fwrite(&count, 4, 1, f) == 1;
+        fields += count;
+        ok = ok && fields <= 32768 && count <= 4096 && put(f, k) && fwrite(&count, 4, 1, f) == 1;
         for (auto &v : vs)
             ok = ok && put(f, v);
         if (!ok || ftell(f) > long(budget)) {

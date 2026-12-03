@@ -71,7 +71,9 @@ enum class Page {
     Delete
 };
 struct App {
+    u64 scanStart = osGetTime();
     std::vector<std::string> paths = scanMusic("sdmc:/Music");
+    u64 scanMs = osGetTime() - scanStart;
     std::vector<Track> info;
     Player player{paths};
     Design d;
@@ -109,7 +111,7 @@ struct App {
     std::vector<int> rows;
 
     int tab = 0, mode = 0, filter = 0, cursor = 0, first = 0, previousTrack = -1;
-    bool typing = false, shuffle = false;
+    bool shuffle = false;
     std::string query, notice;
     u64 transition = 0, noticeUntil = 0, last = osGetTime();
     float angle = 0, speed = 0;
@@ -137,7 +139,18 @@ struct App {
     App(bool rebuild = false) {
         mkdir("sdmc:/3ds", 0777);
         mkdir(config.c_str(), 0777);
+        u64 indexStart = osGetTime();
         info = indexTracks(paths, config + "index.bin", rebuild);
+        u64 indexMs = osGetTime() - indexStart;
+        struct stat marker{};
+        if (!stat((config + "measure.flag").c_str(), &marker)) {
+            FILE *log = fopen((config + "scans.csv").c_str(), "a");
+            if (log) {
+                fprintf(log, "%u,%llu,%llu\n", unsigned(paths.size()), (unsigned long long)scanMs,
+                        (unsigned long long)indexMs);
+                fclose(log);
+            }
+        }
         updateHome(-1);
         lists = loadRecords(config + "lists.bin");
         prefs = loadRecords(config + "settings.bin");
@@ -237,7 +250,7 @@ struct App {
         page = Page::None;
         tab = n;
         cursor = first = 0;
-        typing = false;
+
         refresh();
         if (n == 3)
             panel(Page::Settings);
@@ -278,30 +291,7 @@ struct App {
         }
         if (x >= 225 && y < 33) {
             panel(Page::Modes);
-            typing = false;
-            return;
-        }
-        if (typing) {
-            if (y < 50) {
-                typing = false;
-                return;
-            }
-            const char *keys[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
-            int row = (y - 50) / 27;
-            if (row < 3) {
-                int col = (x - 5) / 31;
-                if (col >= 0 && col < (int)strlen(keys[row]) && query.size() < 60)
-                    query += keys[row][col];
-            } else if (x < 100) {
-                if (!query.empty())
-                    query.pop_back();
-            } else if (x < 211) {
-                if (query.size() < 60)
-                    query += ' ';
-            } else
-                typing = false;
-            cursor = 0;
-            refresh();
+
             return;
         }
         if (tab == 0) {
@@ -370,12 +360,8 @@ struct App {
             player.send(Action::Next);
         if (k & KEY_Y)
             favorite();
-        if (k & KEY_B) {
-            if (typing) {
-                typing = false;
-            } else
-                player.send(Action::Stop);
-        }
+        if (k & KEY_B)
+            player.send(Action::Stop);
         if (k & KEY_LEFT)
             player.send(Action::Seek, -5);
         if (k & KEY_RIGHT)
@@ -397,7 +383,7 @@ struct App {
         if (k & KEY_TOUCH) {
             touchPosition p;
             hidTouchRead(&p);
-            if ((tab == 2 || tab == 1) && !typing && p.py >= 63 && p.py < 157) {
+            if ((tab == 2 || tab == 1) && p.py >= 63 && p.py < 157) {
                 gestureY = p.py;
                 gestureX = p.px;
                 gestureFirst = first;
@@ -527,19 +513,7 @@ struct App {
             d.text(modeName(mode), 232, 8, 11, paper, 65);
             line(300, 14, 303, 17, accent);
             line(303, 17, 306, 14, accent);
-            if (typing) {
-                d.text(query.empty() ? tr("Escribe para buscar", "Type to search") : query, 12, 28, 12,
-                       accent, 294);
-                const char *keys[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
-                for (int r = 0; r < 3; ++r)
-                    for (int n = 0; keys[r][n]; ++n) {
-                        round(5 + n * 31, 51 + r * 27, 28, 24, 5, surface);
-                        d.text(std::string(1, keys[r][n]), 14 + n * 31, 53 + r * 27, 14);
-                    }
-                d.text(tr("Borrar", "Delete"), 20, 137, 13, accent);
-                d.text(tr("Espacio", "Space"), 128, 137, 13);
-                d.text(tr("Listo", "Done"), 252, 137, 13, accent);
-            } else if (tab == 0) {
+            if (tab == 0) {
                 d.text(tr("De tu biblioteca", "From your library"), 10, 28, 11, accent);
                 for (int n = 0; n < 2; ++n) {
                     int track = homePicks[n];
@@ -675,11 +649,11 @@ int main() {
                 frames = 0;
                 FILE *f = fopen((config + "session.csv").c_str(), "a");
                 if (f) {
-                    fprintf(f, "%llu,%d,%d,%d,%.2f,%u,%u,%d,%u,%.2f,%.3f,%.3f,%u\n",
+                    fprintf(f, "%llu,%d,%d,%d,%.2f,%u,%u,%d,%u,%.2f,%.3f,%.3f,%u,%u\n",
                             (unsigned long long)sampled, app.s.track, app.mode, -1, app.s.seconds,
                             app.s.drainedQueues, (unsigned)linearSpaceFree(), mallinfo().uordblks,
                             (unsigned)app.s.status, fps, C3D_GetProcessingTime(), C3D_GetDrawingTime(),
-                            app.s.decodeMicros);
+                            app.s.decodeMicros, app.d.textureBytes());
                     fclose(f);
                 }
             }

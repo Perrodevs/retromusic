@@ -92,6 +92,12 @@ Track readTags(const std::string &path) {
                     break;
                 if (id != "APIC") {
                     auto text = decode(buf.data(), buf.size());
+                    if (text.size() > 384) {
+                        size_t end = 384;
+                        while (end && (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80)
+                            --end;
+                        text.resize(end);
+                    }
                     if (!text.empty())
                         (id == "TIT2"   ? t.title
                          : id == "TPE1" ? t.artist
