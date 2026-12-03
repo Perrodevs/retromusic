@@ -81,15 +81,21 @@ void icon(int id, float x, float y, unsigned c) {
     }
 }
 Design::Design() {
-    font.load("romfs:/type.png");
-    FILE *f = fopen("romfs:/type.metrics", "rb");
-    if (f) {
-        fread(spacing, 1, sizeof spacing, f);
-        fclose(f);
+    record.load("romfs:/record.png");
+    for (int i = 0; i < 2; ++i) {
+        std::string base = i ? "romfs:/heading" : "romfs:/body";
+        fonts[i].load(base + ".png");
+        FILE *f = fopen((base + ".metrics").c_str(), "rb");
+        if (f) {
+            fread(spacing[i], 1, sizeof spacing[i], f);
+            fclose(f);
+        }
     }
 }
 void Design::text(const std::string &s, float x, float y, float size, unsigned color, float width) {
-    float k = size / 20.f, start = x;
+    int face = size >= 16;
+    int cell = face ? 32 : 16;
+    float k = size / (face ? 24.f : 12.f), start = x;
     C2D_ImageTint tint;
     C2D_PlainImageTint(&tint, ink(color), 1);
     for (size_t i = 0; i < s.size();) {
@@ -103,10 +109,10 @@ void Design::text(const std::string &s, float x, float y, float size, unsigned c
         if (c < 32 || c > 255)
             c = '?';
         unsigned g = c - 32;
-        float step = spacing[g] * k;
+        float step = spacing[face][g] * k;
         if (x + step > start + width)
             break;
-        font.draw((g % 16) * 32, (g / 16) * 32, 32, 32, x - k, y, 32 * k, 32 * k, &tint);
+        fonts[face].draw((g % 16) * cell, (g / 16) * cell, cell, cell, roundf(x - k), roundf(y), cell * k, cell * k, &tint);
         x += step;
     }
 }

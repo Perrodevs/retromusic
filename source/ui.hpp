@@ -13,8 +13,8 @@ void disc(float x, float y, float r, unsigned color);
 void round(float x, float y, float w, float h, float r, unsigned color);
 void icon(int id, float x, float y, unsigned c);
 class Design {
-    Texture font, missing;
-    unsigned char spacing[224]{};
+    Texture fonts[2], missing;
+    unsigned char spacing[2][224]{};
     struct Cover {
         int track = -1;
         unsigned used = 0;
@@ -23,6 +23,7 @@ class Design {
     unsigned tick = 0;
 
   public:
+    Texture record;
     Design();
     void text(const std::string &s, float x, float y, float size, unsigned color = paper,
               float width = 400);
