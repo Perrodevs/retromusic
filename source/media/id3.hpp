@@ -5,4 +5,4 @@ struct Track {
     long picture = 0;
     unsigned bytes = 0;
 };
-Track readTags(const std::string& path);
+Track readTags(const std::string &path);
