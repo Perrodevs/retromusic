@@ -25,6 +25,7 @@ RetroMusic.3dsx: RetroMusic.elf RetroMusic.smdh
 
 test:
 	python3 tests/host.py
+	python3 tests/studio.py
 
 -include $(OBJ:.o=.d)
 

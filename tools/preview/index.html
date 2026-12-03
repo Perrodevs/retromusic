@@ -1,0 +1,12 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Midnight Studio · RetroMusic</title><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="preview.css">
+<header><a class="brand" href="/preview/"><img src="/branding/mooncat.png" alt="">RetroMusic <small>MIDNIGHT EDITION</small></a><nav class="links"><a href="/preview/" aria-current="page">Pantallas</a><a href="/gallery/">Music Buddies</a></nav></header>
+<main class="studio"><aside><div class="label">Estudio de diseño · 0.1.0</div><h1>Midnight<br><em>Edition.</em></h1><p class="subtitle">Music sounds better after midnight.</p>
+<section><h2>Pantalla superior</h2><div id="modes" class="options"></div></section>
+<section><h2>Paleta</h2><div id="themes" class="row"></div></section>
+<section><h2>Biblioteca de prueba</h2><div class="row"><label class="button file-label">+ Audio local<input id="music" type="file" accept="audio/*" multiple></label><label class="button file-label">+ Carátula<input id="art" type="file" accept="image/*"></label></div></section>
+<details><summary>Logo y mascota</summary><div class="brandstudy"><img src="/branding/mooncat.png" alt="Estudio original de un gatito facetado con audífonos lavanda"><b>RetroMusic</b></div></details>
+</aside>
+<div class="station"><div class="unit"><div class="screenlabel"><span>Pantalla superior</span><span>400 × 240</span></div><div class="frame"><canvas id="upper" width="800" height="480" aria-label="Vista de la pantalla superior"></canvas></div>
+<div class="hinge"></div><div class="frame bottomframe"><div class="bottom" id="lower"><div id="page"></div><div class="mini"><canvas width="60" height="60" id="thumb"></canvas><div><strong id="minititle"></strong><small id="miniartist"></small></div><button id="favorite" aria-label="Favorito">♡</button><button id="play" aria-label="Reproducir">▶</button></div><nav id="tabs"></nav></div></div><div class="screenlabel lowerlabel"><span>Pantalla táctil</span><span>320 × 240</span></div></div></div></main>
+<audio id="audio" preload="metadata" src="Moonrise.mp3"></audio><script type="module" src="preview.js"></script></html>
