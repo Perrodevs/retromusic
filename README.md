@@ -1,41 +1,46 @@
 # RetroMusic — Midnight Edition
 
-Music sounds better after midnight.
+Reproductor MP3 offline para Nintendo 3DS de PolloDEV. Día 02 de *30 Days, 30 Projects*.
 
-Reproductor MP3 offline para Nintendo 3DS de PolloDEV. Día 02 de 30 Days, 30 Projects. Versión en desarrollo 0.1.0.
+[Binario de la fase 02](builds/phase-02/RetroMusic.3dsx) · [Capturas, pruebas y permisos de los Music Buddies](docs/phase02/README.md)
 
-## Probar en Nintendo 3DS
+## Primer arranque
 
-1. Compila con `make -j4`. El SDK se busca en `/opt/devkitpro`, configurable con `DEVKITPRO`. El resultado es `RetroMusic.3dsx`, con metadatos e icono para Homebrew Launcher.
-2. Copia el binario a `/3ds/RetroMusic/RetroMusic.3dsx` en la SD. Coloca tus MP3 en `/Music/` o sus subcarpetas. Para una primera prueba puedes usar la composición original [Moonrise](tools/preview/Moonrise.mp3).
-3. Inicia RetroMusic en Homebrew Launcher. El backend NDSP necesita el componente DSP extraído de tu propia consola en `/3ds/dspfirm.cdc`. La UI muestra «Revisa tu DSP» si el servicio no arranca. [Implementación de libctru](https://github.com/devkitPro/libctru/blob/master/libctru/source/ndsp/ndsp.c).
+1. Copia `RetroMusic.3dsx` a `/3ds/RetroMusic/` en la SD real o emulada. La prueba de esta versión se realizó en Azahar.
+2. Pon tus MP3 dentro de `/Music/` o sus subcarpetas. Puedes probar con la composición original [Moonrise](tools/preview/Moonrise.mp3).
+3. Abre RetroMusic desde Azahar o Homebrew Launcher. El backend NDSP en consola requiere el DSP de tu propia 3DS en `/3ds/dspfirm.cdc`. [Implementación de libctru](https://github.com/devkitPro/libctru/blob/master/libctru/source/ndsp/ndsp.c).
 
-| Control | Acción |
+## Controles
+
+| Dónde | Acción |
 |---|---|
-| A o tocar una fila | Reproducir selección, pausar o reanudar |
-| ↑ / ↓ | Navegar por la biblioteca |
-| ← / → | Retroceder o avanzar 5 s |
-| L / R | Pista anterior o siguiente |
-| B / X / START | Detener / cambiar entre álbum y amplitud / salir |
-| Mini reproductor | Pausar o reanudar |
-| Franja inferior | Cambiar página o volumen |
+| Barra inferior | Cambiar entre Inicio, Buscar, Biblioteca y Buddy. |
+| Biblioteca | Tocar una fila para reproducir. Tocar Todas, Favoritas o Artista para filtrar. Volver a tocar Artista recorre los nombres. |
+| Buscar | Escribir con el teclado táctil y tocar Listo para ver coincidencias de título, artista o álbum. |
+| Mini reproductor | Corazón para marcar favorita, pausa para alternar reproducción y flecha para avanzar. Tocar el título abre las vistas y el volumen. |
+| Vista + | Elegir Álbum, Buddy, Vinilo o Visualizador durante la reproducción. |
+| Buddy | Tocar un clip instalado, avanzar con Más o elegir Aleatorio o Apagar. |
+| A / B | Reproducir la selección o alternar pausa / cerrar el menú abierto o detener. |
+| ↑ / ↓ y ← / → | Mover la selección y saltar cinco segundos hacia atrás o adelante. |
+| L / R | Pista anterior o siguiente. |
+| X / Y / SELECT / START | Siguiente modo visual / favorita / siguiente pestaña / salir. |
 
-El escaneo inicial indexa hasta 2,048 pistas. Esta versión muestra nombres de archivo y una portada original de respaldo. Al abrir una pista, dr_mp3 obtiene el número de frames para mostrar la duración; en MP3 sin índice esto puede demorar el inicio. Hay avance automático hasta el final de la cola. Si una pista resulta ilegible, el usuario puede elegir otra.
+El escaneo incluye hasta 2,048 MP3. RetroMusic lee título, artista, álbum y carátula ID3v2.3/v2.4. La imagen de respaldo y el acento Midnight Lavender aparecen cuando falta una portada compatible. Las favoritas se guardan en la SD.
 
-## Estudio de diseño y candidatos
+## Importar un Music Buddy
 
-Ejecuta `python3 tools/studio.py` y abre la [previsualización dual](http://127.0.0.1:8742/preview/) o la [galería de candidatos](http://127.0.0.1:8742/gallery/). El servicio solo escucha en la interfaz local. El diseño puede reproducir la pista original incluida, mostrar su espectro y probar audio o carátulas elegidos desde tu Mac.
-
-Para convertir un archivo propio o autorizado tras seleccionarlo:
+Usa un GIF o video local que tengas permiso de utilizar. El [informe](docs/phase02/README.md) relaciona los seis identificadores con los nombres de la galería. Con Python 3 y FFmpeg instalados:
 
 ```sh
-python3 tools/convert_buddy.py mi-clip.mp4 local/mi-clip --width 96 --height 96 --fps 10
+python3 tools/import_buddy.py "/ruta/clip-autorizado.mp4" --sd "/Volumes/MI_SD" --slot teclado
 ```
 
-Genera páginas PNG con dimensiones de potencia de dos, JSON y un GIF de previsualización. El importador de atlas nativo corresponde a la fase de animación. Los modelos 3D deben renderizarse antes de este paso.
+El importador conserva el encuadre y la transparencia, muestrea a 12 fps por defecto e instala el atlas en `/3ds/RetroMusic/buddies/teclado/buddy.rmb`. Para una fuente de 24 fps se puede pasar `--fps 24`. Ajusta el lienzo con `--width` y `--height`. Vuelve a iniciar RetroMusic después de copiar archivos. Los clips también pueden instalarse en otras carpetas bajo `buddies/` y aparecen con el nombre de su carpeta.
 
-## Verificación
+## Desarrollo
 
-`make test` ejecuta pruebas de decodificación y biblioteca con sanitizadores en el host y pruebas del servidor de revisión con un manifiesto temporal. Requiere un compilador C++17, Python 3 y FFmpeg. `make` usa devkitARM, libctru, Citro2D, Citro3D y 3dstools.
+`make -j4` genera `RetroMusic.3dsx` con RomFS, icono y metadatos. Requiere devkitARM, libctru, Citro2D, Citro3D y 3dstools. El valor predeterminado de `DEVKITPRO` es `/opt/devkitpro`. `make test` ejecuta las pruebas de host con C++17, Python 3 y FFmpeg.
 
-[Primera entrega y capturas](docs/first-execution.md) · [Investigación técnica y arquitectura](docs/foundation.md)
+El estudio web y la galería de selección siguen disponibles para revisión. Ejecuta `python3 tools/studio.py` y abre el [estudio](http://127.0.0.1:8742/preview/) o la [galería](http://127.0.0.1:8742/gallery/).
+
+[Primera ejecución](docs/first-execution.md) · [Investigación y arquitectura](docs/foundation.md)
