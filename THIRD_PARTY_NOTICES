@@ -1,0 +1,36 @@
+RetroMusic 1.0.0-beta.1 — distribution notices
+
+The root MIT license applies to original RetroMusic code and first-party release
+art. The following components retain their respective licenses. Their notices
+ship with the binary. References in the historical review gallery confer no
+rights to third-party recordings or animations.
+
+Component             Usage                        Terms used in this build
+dr_mp3 / David Reid    Streaming MP3 decoder        MIT No Attribution
+minimp3 / lieff        Decoder ancestry in dr_mp3   CC0 / public domain dedication
+stb_image / S. Barrett JPEG and PNG decoding        MIT
+Manrope                Baked regular/bold glyphs    SIL Open Font License 1.1
+libctru                SD, HID, APT, NDSP            zlib
+Citro2D / Citro3D      PICA200 drawing              zlib
+newlib / libgloss      Runtime and C library        Per-file permissive notices
+GCC runtime libraries  Compiler and C++ support     GPLv3 + GCC Runtime Library Exception
+
+License texts accompany this file in licenses/. In the source tree, the
+Manrope notice is assets/native/Manrope-OFL.txt. The vendored decoder headers
+also include the original texts and alternate grants. The older design study
+contains a DejaVu Sans atlas with its own assets/native/FONT-LICENSE.txt.
+The beta RomFS packs only Manrope, metrics and the original record texture.
+
+Sources
+https://github.com/mackron/dr_libs
+https://github.com/lieff/minimp3
+https://github.com/nothings/stb
+https://github.com/google/fonts/tree/main/ofl/manrope
+https://github.com/devkitPro/libctru
+https://github.com/devkitPro/citro2d
+https://github.com/devkitPro/citro3d
+https://sourceware.org/newlib/
+https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html
+
+Build and test tools include devkitARM, 3dstools, Python, FFmpeg and Azahar.
+These tools, Nintendo firmware and the test music are not distributed in the ZIP.

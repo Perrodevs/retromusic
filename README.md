@@ -1,46 +1,47 @@
-# RetroMusic — Midnight Edition
+![RetroMusic Midnight Edition](assets/release/banner.png)
 
-Reproductor MP3 offline para Nintendo 3DS de PolloDEV. Día 02 de *30 Days, 30 Projects*.
+# RetroMusic for Nintendo 3DS
 
-[Binario Midnight Premium](builds/midnight-premium/RetroMusic.3dsx) · [Comparación de las seis pantallas](docs/midnight-premium/comparaciones.jpg) · [Capturas, pruebas y permisos de los Music Buddies](docs/phase02/README.md)
+An offline MP3 player built for two screens. The upper display turns album art into a Midnight palette, a rotating vinyl label or a visualizer driven by the playing PCM samples. The touchscreen keeps the library and transport within reach.
 
-## Primer arranque
+**1.0.0-beta.1** · Day 02 of *30 Days, 30 Projects*. [Download the private beta ZIP](builds/1.0.0-beta.1/RetroMusic-1.0.0-beta.1.zip) · [Español](README.es.md) · [Release notes](docs/beta/RELEASE_NOTES.md)
 
-1. Copia `RetroMusic.3dsx` a `/3ds/RetroMusic/` en la SD real o emulada. La prueba de esta versión se realizó en Azahar.
-2. Pon tus MP3 dentro de `/Music/` o sus subcarpetas. Puedes probar con la composición original [Moonrise](tools/preview/Moonrise.mp3).
-3. Abre RetroMusic desde Azahar o Homebrew Launcher. El backend NDSP en consola requiere el DSP de tu propia 3DS en `/3ds/dspfirm.cdc`. [Implementación de libctru](https://github.com/devkitPro/libctru/blob/master/libctru/source/ndsp/ndsp.c).
+![Native Album, Vinyl and Visualizer screens](assets/release/promo.jpg)
 
-## Controles
+## Install
 
-| Dónde | Acción |
-|---|---|
-| Barra inferior | Cambiar entre Inicio, Buscar, Biblioteca y Buddy. |
-| Biblioteca | Deslizar verticalmente para recorrer las filas y tocar una para reproducir. Tocar Todas, Favoritas o Artista para filtrar. Volver a tocar Artista recorre los nombres. |
-| Buscar | Escribir con el teclado táctil y tocar Listo para ver coincidencias de título, artista o álbum. |
-| Mini reproductor | Corazón para marcar favorita, pausa para alternar reproducción y flecha para avanzar. Tocar el título abre las vistas y el volumen. |
-| Selector con el nombre del modo | Elegir Álbum, Buddy, Vinilo o Visualizador durante la reproducción. |
-| Buddy | Tocar un clip instalado, avanzar con Más o elegir Aleatorio o Apagar. |
-| A / B | Reproducir la selección o alternar pausa / cerrar el menú abierto o detener. |
-| ↑ / ↓ y ← / → | Mover la selección y saltar cinco segundos hacia atrás o adelante. |
-| L / R | Pista anterior o siguiente. |
-| X / Y / SELECT / START | Siguiente modo visual / favorita / siguiente pestaña / salir. |
+Extract the ZIP. Merge its **SD** folder into the root of your SD card. Supply the DSP dump from your own console, copy your MP3s into Music and launch RetroMusic from Homebrew Launcher. The first run indexes your music and opens a short welcome screen. Settings → Idioma switches Spanish to English.
 
-El escaneo incluye hasta 2,048 MP3. RetroMusic lee título, artista, álbum y carátula ID3v2.3/v2.4. La imagen de respaldo y el acento Midnight Lavender aparecen cuando falta una portada compatible. Las favoritas se guardan en la SD.
-
-## Importar un Music Buddy
-
-Usa un GIF o video local que tengas permiso de utilizar. El [informe](docs/phase02/README.md) relaciona los seis identificadores con los nombres de la galería. Con Python 3 y FFmpeg instalados:
-
-```sh
-python3 tools/import_buddy.py "/ruta/clip-autorizado.mp4" --sd "/Volumes/MI_SD" --slot teclado
+```text
+/
+├── Music/                        your MP3 files and subfolders
+│   ├── Track.mp3
+│   └── Track.jpg                 optional same-stem local cover
+└── 3ds/
+    ├── dspfirm.cdc               supplied by the console owner
+    └── RetroMusic/
+        ├── RetroMusic.3dsx
+        └── RetroMusic.smdh
 ```
 
-El importador conserva el encuadre y la transparencia, muestrea a 12 fps por defecto e instala el atlas en `/3ds/RetroMusic/buddies/teclado/buddy.rmb`. Para una fuente de 24 fps se puede pasar `--fps 24`. Ajusta el lienzo con `--width` y `--height`. Vuelve a iniciar RetroMusic después de copiar archivos. Los clips también pueden instalarse en otras carpetas bajo `buddies/` y aparecen con el nombre de su carpeta.
+## Using the player
 
-## Desarrollo
+- **Library** indexes up to 2,048 paths. Browse songs, artists, albums, genres, favorites or recent history. Tap the middle chip to cycle sorting by path, title, artist or album. Search uses the system software keyboard. A folder may contain different files with the same title.
+- **Playlists** are in Library → Playlists. Create or rename a list, add tracks, move them up or down, remove entries, then play the list in order or shuffled. Deleting a list leaves the music files intact. Missing files are skipped during playlist playback.
+- **Playback** supports pause, previous/next, queue inspection and append, shuffle, repeat one/all, volume and seeking. Tap the mini player's title to open the transport. Tap the central timeline to seek. START checkpoints your song and position. Restoration opens it paused.
+- **Artwork** reads ID3v2.3/v2.4 text and APIC JPEG/PNG images. Drop a same-stem JPG, PNG or JPEG beside an MP3 to supply missing artwork. The local cover importer can resize larger images. Settings can turn off adaptive colors or lower the render rate.
+- **Controls** use A for selection or play/pause on Home, B to return or stop, X for the next visual mode, Y for favorite, L/R for track changes, SELECT for tabs and START to exit. Left/right seek five seconds on the main screens or page through menus. Touch rows to play and drag the library vertically.
 
-`make -j4` genera `RetroMusic.3dsx` con RomFS, icono y metadatos. Requiere devkitARM, libctru, Citro2D, Citro3D y 3dstools. El valor predeterminado de `DEVKITPRO` es `/opt/devkitpro`. `make test` ejecuta las pruebas de host con C++17, Python 3 y FFmpeg.
+## Compatibility and limits
 
-El estudio web y la galería de selección siguen disponibles para revisión. Ejecuta `python3 tools/studio.py` y abre el [estudio](http://127.0.0.1:8742/preview/) o la [galería](http://127.0.0.1:8742/gallery/).
+The ARMv6K build targets Homebrew Launcher on Old and New 3DS. See the [emulator measurements](docs/beta/QA.md) and [physical-console checklist](docs/beta/HARDWARE.md). Speaker/headphone routing, lid behavior and battery life require real devices. Indexing is synchronous. Large unindexed MP3s can take time to open. Playlists/history refer to file paths. Rename or move a file and it must be re-added. Glyph coverage is limited to Latin-1. ID3v2.2, globally unsynchronized tags, extended headers and non-MP3 codecs are outside this beta. Cover decoding is bounded to 2 MiB compressed, 1,048,576 pixels and 2,048 pixels per side.
 
-[Primera ejecución](docs/first-execution.md) · [Investigación y arquitectura](docs/foundation.md)
+## Development
+
+Run `make -j4` with devkitARM, libctru, Citro2D, Citro3D and 3dstools. `make test` runs the host suites. The audio worker owns dr_mp3 and NDSP, while the UI owns indexing, persistence, input and GPU textures. The SD holds metadata, favorites, history, playlists and preferences. [Build and architecture](docs/beta/BUILD.md) · [Install guide](docs/beta/INSTALL.md) · [Demo](assets/release/demo.gif)
+
+Original code and release art use the [MIT license](LICENSE). Manrope uses SIL OFL 1.1. Runtime and decoder notices are in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES). [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+## Roadmap
+
+**1.1 · Music Buddies** — animated companions, authorized GIF imports, scenes and customization. The reusable animation engine remains in source. **1.2 · Audio Experience** — more codecs, EQ, visualizers and power improvements.
