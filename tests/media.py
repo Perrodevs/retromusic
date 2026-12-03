@@ -23,6 +23,10 @@ with tempfile.TemporaryDirectory() as temp:
     run("c++","-std=c++17","-fsanitize=address,undefined","-Isource","tests/media_tags.cpp",
         "source/media/id3.cpp","source/library/library.cpp","-o",p/"tags")
     print(run(p/"tags",p/"v3.mp3",p/"v4.mp3",p/"broken.mp3",p/"many.mp3").stdout.decode().strip())
+    run("c++", "-std=c++17", "-Wall", "-Wextra", "-fsanitize=address,undefined", "-Isource",
+        "tests/metadata_roundtrip.cpp", "source/media/id3.cpp", "source/library/library.cpp",
+        "-o", p/"roundtrip")
+    print(run(p/"roundtrip", p/"roundtrip.mp3").stdout.decode().strip())
     run("ffmpeg","-v","error","-f","lavfi","-i","testsrc2=size=60x32:rate=8:duration=1","-c:v","ffv1",p/"src.mkv")
     run("python3","tools/import_buddy.py",p/"src.mkv","--sd",p,"--slot","teclado","--width",128,"--height",128,"--fps",8)
     data=(p/"3ds/RetroMusic/buddies/teclado/buddy.rmb").read_bytes()
