@@ -42,7 +42,7 @@ def convert(source, output, width, height, fps, max_frames):
                             key=lambda xy: sum(((xy[axis] >> b) & 1) << (2*b+axis)
                                                for axis in (0,1) for b in range(3)))
         with (dest/"buddy.rmb").open("wb") as packed:
-            packed.write(struct.pack("<4s8I",b"RMB1",width,height,fps,count,cols,rows,tex_w,tex_h))
+            packed.write(struct.pack("<4s8I",b"RMB2",width,height,fps,count,cols,rows,tex_w,tex_h))
             for name in pages:
                 rgba=subprocess.check_output(["ffmpeg","-v","error","-i",str(dest/name),
                                               "-f","rawvideo","-pix_fmt","rgba","-"])
@@ -52,12 +52,12 @@ def convert(source, output, width, height, fps, max_frames):
                         for x,y in tile_order:
                             j=4*((ty+y)*tex_w+tx+x)
                             r,g,b,a=rgba[j:j+4]
-                            out.extend(((b&240)|(a>>4),(r&240)|(g>>4)))
+                            out.extend((a,b,g,r))
                 packed.write(out)
         ffmpeg("-framerate",fps,"-i",pattern,"-loop",0,dest/"preview.gif")
         info=dict(source=source.name,frameWidth=width,frameHeight=height,fps=fps,frames=count,
                   columns=cols,rows=rows,pageWidth=tex_w,pageHeight=tex_h,pages=pages,
-                  estimatedBytesPerRGBA4Page=tex_w*tex_h*2,frameOrder="row-major")
+                  bytesPerPage=tex_w*tex_h*4,frameOrder="row-major")
         (dest/"animation.json").write_text(json.dumps(info,indent=2)+"\n")
         dest.rename(output)
 

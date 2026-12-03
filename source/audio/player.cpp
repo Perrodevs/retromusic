@@ -61,7 +61,7 @@ void Player::stream() {
     std::array<float, 32> peaks[blocks]{};
     uint64_t starts[blocks]{}, cursor = 0;
     unsigned slot = 0;
-    bool eof = false;
+    bool eof = false, primed = false;
     auto clear = [&] {
         ndspChnWaveBufClear(channel);
         ndspChnSetPaused(channel, false);
@@ -70,6 +70,7 @@ void Player::stream() {
             wave[i].data_pcm16 = pcm + i * frames * 2;
         }
         slot = 0;
+        primed = false;
         eof = false;
         s.envelope.fill(0);
     };
@@ -140,6 +141,8 @@ void Player::stream() {
             }
         }
         if (s.status == Status::Playing) {
+            if (primed && !eof && std::all_of(wave,wave+blocks,[](const ndspWaveBuf& w){return w.status==NDSP_WBUF_DONE;}))
+                ++s.drainedQueues;
             for (unsigned n = 0; n < blocks && !eof; ++n) {
                 auto& w = wave[slot];
                 if (w.status != NDSP_WBUF_FREE && w.status != NDSP_WBUF_DONE) break;
@@ -157,6 +160,7 @@ void Player::stream() {
                 w.nsamples = count;
                 DSP_FlushDataCache(w.data_pcm16, samples * sizeof(int16_t));
                 ndspChnWaveBufAdd(channel, &w);
+                primed = true;
                 slot = (slot + 1) % blocks;
             }
             bool pending = false;

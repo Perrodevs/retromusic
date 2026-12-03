@@ -12,6 +12,7 @@ struct Command { Action action; int value; };
 struct Playback {
     Status status = Status::Ready;
     int track = -1;
+    unsigned drainedQueues = 0;
     float seconds = 0, duration = 0, volume = 0.8f;
     std::array<float, 32> envelope{};
 };

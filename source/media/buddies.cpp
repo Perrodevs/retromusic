@@ -22,8 +22,9 @@ Buddies::Buddies(){
 }
 bool Buddies::readPage(int index){
     auto& p=pages[index%2];if(p.index==index)return true;
-    unsigned bytes=header.tw*header.th*2;
-    if(!p.image.valid&&!p.image.allocate(header.tw,header.th))return false;
+    bool full=header.magic[3]=='2';
+    unsigned bytes=header.tw*header.th*(full?4:2);
+    if(!p.image.valid&&!p.image.allocate(header.tw,header.th,full?GPU_RGBA8:GPU_RGBA4))return false;
     if(fseek(file,sizeof(Header)+(long)index*bytes,SEEK_SET)||fread(p.image.tex.data,1,bytes,file)!=bytes)return false;
     C3D_TexFlush(&p.image.tex);p.index=index;return true;
 }
@@ -34,10 +35,10 @@ bool Buddies::select(int idx){
     selected=-1;if(idx<0)return true;
     file=fopen(list[idx].path.c_str(),"rb");if(!file)return false;
     auto power=[](unsigned n){return n>=8&&n<=512&&!(n&(n-1));};
-    bool valid=fread(&header,1,sizeof(header),file)==sizeof(header)&&!memcmp(header.magic,"RMB1",4);
+    bool valid=fread(&header,1,sizeof(header),file)==sizeof(header)&&(!memcmp(header.magic,"RMB1",4)||!memcmp(header.magic,"RMB2",4));
     auto& a=header;
     if(valid)valid=power(a.tw)&&power(a.th)&&a.w>=8&&a.h>=8&&a.w<=a.tw&&a.h<=a.th&&a.fps&&a.fps<=30&&a.count&&a.count<=1800&&a.cols&&a.rows&&a.cols<=a.tw/a.w&&a.rows<=a.th/a.h;
-    if(valid){long expected=sizeof(header)+(long)((a.count+a.cols*a.rows-1)/(a.cols*a.rows))*a.tw*a.th*2;
+    if(valid){long expected=sizeof(header)+(long)((a.count+a.cols*a.rows-1)/(a.cols*a.rows))*a.tw*a.th*(a.magic[3]=='2'?4:2);
         valid=!fseek(file,0,SEEK_END)&&ftell(file)==expected&&readPage(0);}
     if(!valid){fclose(file);file=nullptr;list[idx].available=false;return false;}
     selected=idx;started=osGetTime();return true;

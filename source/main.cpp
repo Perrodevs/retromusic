@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cctype>
 #include <fstream>
+#include <malloc.h>
 #include <set>
 #include <sys/stat.h>
 
@@ -193,12 +194,22 @@ int main(){
     C2D_Prepare();auto* top=C2D_CreateScreenTarget(GFX_TOP,GFX_LEFT);auto* bot=C2D_CreateScreenTarget(GFX_BOTTOM,GFX_LEFT);
     {
         App app;
+        struct stat flag{};
+        bool measure=stat((config+"measure.flag").c_str(),&flag)==0;
+        u64 sampled=0;
         while(aptMainLoop()){
             hidScanInput();u32 keys=hidKeysDown();if(keys&KEY_START)break;
             C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
             app.s=app.player.state();app.input(keys);
             if(app.shuffle&&app.previousTrack!=app.s.track&&app.s.track>=0)app.buddies.randomize();
             app.previousTrack=app.s.track;
+            if(measure&&osGetTime()-sampled>=10000){
+                sampled=osGetTime();
+                FILE* f=fopen((config+"session.csv").c_str(),"a");
+                if(f){fprintf(f,"%llu,%d,%d,%d,%.2f,%u,%u,%d,%u\n",(unsigned long long)sampled,
+                    app.s.track,app.mode,app.buddies.selected,app.s.seconds,app.s.drainedQueues,
+                    linearSpaceFree(),mallinfo().uordblks,(unsigned)app.s.status);fclose(f);}
+            }
             C2D_TargetClear(top,ink(bg));C2D_SceneBegin(top);app.upper();
             C2D_TargetClear(bot,ink(bg));C2D_SceneBegin(bot);app.lowerScreen();C3D_FrameEnd(0);
         }

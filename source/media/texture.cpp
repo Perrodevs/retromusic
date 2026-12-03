@@ -10,8 +10,8 @@
 #include <vector>
 
 void Texture::clear(){if(valid)C3D_TexDelete(&tex);valid=false;}
-bool Texture::allocate(int w,int h){
-    clear();if(!C3D_TexInit(&tex,w,h,GPU_RGBA4))return false;
+bool Texture::allocate(int w,int h,GPU_TEXCOLOR format){
+    clear();if(!C3D_TexInit(&tex,w,h,format))return false;
     C3D_TexSetFilter(&tex,GPU_LINEAR,GPU_LINEAR);
     C3D_TexSetWrap(&tex,GPU_CLAMP_TO_EDGE,GPU_CLAMP_TO_EDGE);
     valid=true;width=w;height=h;return true;
@@ -30,13 +30,13 @@ bool Texture::load(const std::string& path,long offset,unsigned bytes,int limit)
     if(!allocate(tw,th)){stbi_image_free(pixels);return false;}
     width=dw;height=dh;
     std::array<int,512> hist{};
-    auto* dst=(u16*)tex.data;
+    auto* dst=(u32*)tex.data;
     for(int y=0;y<th;++y)for(int x=0;x<tw;++x){
         int ix=std::min(x,dw-1)*w/dw,iy=std::min(y,dh-1)*h/dh;
         auto* p=pixels+4*(iy*w+ix);
         unsigned tile=((y/8)*(tw/8)+(x/8))*64;
         unsigned pos=(x&1)+2*(y&1)+2*(x&2)+4*(y&2)+4*(x&4)+8*(y&4);
-        dst[tile+pos]=((p[0]>>4)<<12)|((p[1]>>4)<<8)|(p[2]&240)|(p[3]>>4);
+        dst[tile+pos]=(u32(p[0])<<24)|(u32(p[1])<<16)|(u32(p[2])<<8)|p[3];
         if(x<dw&&y<dh&&p[3]>127)hist[(p[0]>>5)*64+(p[1]>>5)*8+(p[2]>>5)]++;
     }
     unsigned n=std::max_element(hist.begin(),hist.end())-hist.begin();

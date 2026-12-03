@@ -26,6 +26,7 @@ RetroMusic.3dsx: RetroMusic.elf RetroMusic.smdh $(wildcard assets/native/*)
 test:
 	python3 tests/host.py
 	python3 tests/studio.py
+	python3 tests/media.py
 
 -include $(OBJ:.o=.d)
 
