@@ -1,0 +1,10 @@
+cache,tracks,enumeration_ms,index_ms
+empty,0,26,39
+cold,10,377,791
+warm,10,377,398
+cold,100,377,6807
+warm,100,394,3390
+cold,500,546,33462
+warm,500,580,16793
+cold,1000,932,66890
+warm,1000,900,33516

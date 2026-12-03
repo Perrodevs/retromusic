@@ -8,6 +8,14 @@ with TemporaryDirectory() as tmp:
     (d/"sub").mkdir()
     (d/"bad.mp3").write_bytes(b"corrupt")
     (d/"ignore.txt").touch()
+    # The scanner must skip oversized paths, hidden MP3s and directory symlink cycles.
+    deep = d
+    while len(str(deep / "too-long.mp3").encode()) < 768:
+        deep = deep / ("long-" * 24)
+    deep.mkdir(parents=True)
+    (deep / "too-long.mp3").touch()
+    (d / ".hidden.mp3").touch()
+    (d / "sub" / "back").symlink_to(d, target_is_directory=True)
     for path,channels in [(d/"A.mp3",1), (d/"sub/Ámbar.MP3",2)]:
         run(["ffmpeg","-v","error","-f","lavfi","-i","sine=frequency=440:duration=2",
              "-ac",str(channels),"-codec:a","libmp3lame",str(path)],check=True)

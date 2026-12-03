@@ -1,0 +1,7 @@
+Old 3DS profile, per-app digital output during playback
+samples 9127680 peak 0.20490423 buffers 4754 silent_buffers 4 longest_silent_run 1 max_pts_gap_s 4.099274519830942e-08 seconds 95.08000000000175
+
+Transport check on the extracted ZIP
+play samples 192000 peak 0.1910187
+pause samples 193920 peak 0.0
+resume samples 193920 peak 0.18719438
