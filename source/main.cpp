@@ -64,6 +64,18 @@ struct App {
     unsigned accent = lav, theme = lav, startColor = lav, targetColor = lav;
     u64 colorStart = 0;
     unsigned surface = card, ground = bg;
+    unsigned second = lav, fromSecond = lav, toSecond = lav;
+    float levels[32]{};
+    int gestureY = -1, gestureX = 0, gestureFirst = 0;
+    bool dragging = false;
+    float progress() const { return s.duration ? std::clamp(s.seconds / s.duration, 0.f, 1.f) : 0; }
+    int homeTrack(int column) const {
+        int found = 0;
+        for (int n = 0; n < (int)paths.size(); ++n)
+            if (n != s.track && found++ == column)
+                return n;
+        return -1;
+    }
     App() {
         mkdir("sdmc:/3ds", 0777);
         mkdir(config.c_str(), 0777);
@@ -164,7 +176,7 @@ struct App {
                 choosing = false;
             return;
         }
-        if (x >= 245 && y < 33) {
+        if (x >= 239 && y < 33) {
             choosing = true;
             typing = false;
             return;
@@ -214,9 +226,11 @@ struct App {
             return;
         }
         if (tab == 0) {
-            if (y >= 36 && y < 110 && !paths.empty())
-                play(s.track < 0 ? 0 : s.track);
-            else if (y >= 119) {
+            if (y >= 36 && y < 110) {
+                int next = homeTrack(x / 160);
+                if (next >= 0)
+                    play(next);
+            } else if (y >= 119) {
                 if (x < 156) {
                     openTab(2);
                     filter = 1;
@@ -284,7 +298,8 @@ struct App {
             else
                 cursor = std::min(std::max(0, (int)rows.size() - 1), cursor + 1);
         }
-        first = cursor / 3 * 3;
+        if (k & (KEY_UP | KEY_DOWN))
+            first = cursor / 3 * 3;
         if (k & KEY_A) {
             if (tab == 3)
                 choose(buddyFirst);
@@ -296,13 +311,44 @@ struct App {
         if (k & KEY_TOUCH) {
             touchPosition p;
             hidTouchRead(&p);
-            touch(p.px, p.py);
+            if ((tab == 2 || tab == 1) && !choosing && !typing && p.py >= 63 && p.py < 157) {
+                gestureY = p.py;
+                gestureX = p.px;
+                gestureFirst = first;
+                dragging = false;
+            } else
+                touch(p.px, p.py);
+        }
+        if (gestureY >= 0 && (hidKeysHeld() & KEY_TOUCH)) {
+            touchPosition p;
+            hidTouchRead(&p);
+            int delta = gestureY - p.py;
+            if (abs(delta) > 7)
+                dragging = true;
+            if (dragging) {
+                first = std::clamp(gestureFirst + int(roundf(delta / 26.f)), 0,
+                                   std::max(0, int(rows.size()) - 3));
+                cursor = first;
+            }
+        }
+        if (gestureY >= 0 && (hidKeysUp() & KEY_TOUCH)) {
+            if (!dragging)
+                touch(gestureX, gestureY);
+            gestureY = -1;
         }
     }
     void waves(int x, int y, int w, int h) {
         for (int i = 0; i < 32; ++i) {
-            float amp = 2 + std::min(1.f, s.envelope[i] * 3) * h;
-            round(x + i * w / 32.f, y - amp / 2, w / 32.f * .58f, amp, 1, mix(accent, paper, i / 70.f));
+            int source = i < 16 ? 15 - i : i - 16;
+            float input = s.status == Status::Playing
+                              ? std::max(s.envelope[source * 2], s.envelope[source * 2 + 1])
+                              : 0;
+            float dt = std::min<u64>(100, osGetTime() - last) / 1000.f;
+            levels[i] += (input - levels[i]) * std::min(1.f, dt * (input > levels[i] ? 27.f : 7.f));
+            float amp = 2 + h * std::min(1.f, sqrtf(levels[i]) * 1.8f);
+            unsigned light = mix(accent, second, source / 23.f);
+            C2D_DrawRectangle(x + i * w / 32.f, y - amp / 2, 0, w / 32.f * .65f, amp, ink(light),
+                              ink(light), ink(mix(ground, light, .43f)), ink(mix(ground, light, .43f)));
         }
     }
     void upper() {
@@ -311,45 +357,57 @@ struct App {
         Track empty{"Elige una pista", "Biblioteca SD", "", 0, 0};
         auto &t = i < 0 ? empty : info[i];
         auto &img = d.art(i, info, paths);
-        if (targetColor != img.dominant) {
+        if (targetColor != img.dominant || toSecond != img.secondary) {
             startColor = theme;
+            fromSecond = second;
+            toSecond = img.secondary;
             targetColor = img.dominant;
             colorStart = now;
         }
         float f = std::min(1.f, (now - colorStart) / 650.f);
-        theme = mix(startColor, targetColor, f*f*(3-2*f));
-        accent = mix(theme, 0xffffff, .50f);
+        theme = mix(startColor, targetColor, f * f * (3 - 2 * f));
+        second = mix(fromSecond, toSecond, f * f * (3 - 2 * f));
+        accent = mix(second, paper, .38f);
         surface = mix(card, theme, .19f);
         ground = mix(bg, theme, .08f);
-        unsigned glow = mix(ground, theme, .48f);
-        C2D_DrawRectangle(0, 0, 0, 400, 240, ink(glow), ink(ground), ink(mix(ground, theme, .17f)), ink(ground));
-        d.text("RetroMusic", 16, 6, 16, paper);
-        d.text("MIDNIGHT  /  " + std::string(modes[mode]), 244, 12, 10, accent);
+        unsigned glow = mix(theme, second, .37f);
+        C2D_DrawRectangle(0, 0, 0, 400, 240, ink(glow), ink(mix(ground, theme, .58f)),
+                          ink(mix(ground, second, .27f)), ink(ground));
+        d.text("RetroMusic", 13, 4, 16,
+               ((glow >> 16) * 3 + ((glow >> 8) & 255) * 6 + (glow & 255) > 1450) ? bg : paper);
+        d.text(std::string(modes[mode]), 319, 8, 12, paper);
         if (mode == 0 || mode == 2) {
             if (mode == 0) {
-                round(8, 31, 167, 167, 8, surface);
-                if (img.valid) img.fit(11, 34, 161, 161);
-                else d.text("Sin carátula", 37, 102, 16, soft);
+
+                if (img.valid)
+                    img.fit(10, 28, 172, 172);
+                else
+                    d.text("Sin carátula", 37, 102, 16, soft);
             } else {
                 float elapsed = std::min<u64>(100, now - last) / 1000.f;
                 speed += (float(s.status == Status::Playing) - speed) * std::min(1.f, elapsed * 5);
-                angle = fmodf(angle + speed * elapsed, 6.28318f);
-                disc(91, 116, 73, 0x30303b);
-                for (int r = 69; r >= 30; r -= 5) {
-                    disc(91, 116, r, 0x43424d);
-                    disc(91, 116, r - 1, 0x23232c);
+                angle = fmodf(angle + (s.status == Status::Playing ? speed : 0) * elapsed, 6.28318f);
+                disc(96, 115, 82, mix(theme, accent, .45f));
+                C3D_Mtx saved;
+                C2D_ViewSave(&saved);
+                C2D_ViewTranslate(96, 115);
+                C2D_ViewRotate(angle);
+                if (img.valid) {
+                    int side = std::min(img.width, img.height);
+                    img.draw((img.width - side) / 2, (img.height - side) / 2, side, side, -30, -30, 60,
+                             60);
                 }
-                disc(91, 116, 28, accent);
-                img.fit(69, 94, 44, 44);
-                disc(91, 116, 3, bg);
-                line(91 + cosf(angle) * 33, 116 + sinf(angle) * 33, 91 + cosf(angle) * 69,
-                     116 + sinf(angle) * 69, 0x777182, 2);
+                C2D_ViewRestore(&saved);
+                C2D_ImageTint tint;
+                C2D_PlainImageTint(&tint, ink(second), .10f);
+                d.record.draw(0, 0, 256, 256, 14, 33, 164, 164, &tint);
+                disc(96, 115, 2, ground);
             }
-            d.text(status(s.status), 180, 53, 10, accent);
-            d.text(t.title, 179, 74, 22, paper, 209);
-            d.text(t.artist.empty() ? "Artista desconocido" : t.artist, 180, 108, 14, paper, 204);
-            d.text(t.album.empty() ? "Música local" : t.album, 180, 130, 11, soft, 203);
-            waves(181, 174, 198, 26);
+
+            d.text(t.title, 193, 56, 24, paper, 201);
+            d.text(t.artist.empty() ? "Artista desconocido" : t.artist, 194, 93, 14, paper, 204);
+            d.text(t.album.empty() ? "Música local" : t.album, 194, 115, 11, soft, 203);
+            waves(194, 166, 190, 25);
         } else if (mode == 1) {
             if (buddies.selected >= 0)
                 buddies.draw(8, 31, 384, 153);
@@ -368,6 +426,7 @@ struct App {
         last = now;
         rect(16, 205, 368, 3, card);
         rect(16, 205, 368 * (s.duration ? std::clamp(s.seconds / s.duration, 0.f, 1.f) : 0), 3, accent);
+        disc(16 + 368 * progress(), 206.5f, 3, accent);
         d.text(timecode(s.seconds), 16, 214, 11, soft);
         d.text(timecode(s.duration), 353, 214, 11, soft);
         if (now - transition < 180)
@@ -376,10 +435,13 @@ struct App {
     void lowerScreen() {
         int i = s.track;
         auto &img = d.art(i, info, paths);
-        C2D_DrawRectangle(0,0,0,320,240,ink(mix(ground,theme,.28f)),ink(surface),ink(ground),ink(ground));
+        C2D_DrawRectangle(0, 0, 0, 320, 240, ink(mix(ground, second, .29f)),
+                          ink(mix(ground, theme, .65f)), ink(ground), ink(ground));
         d.text(choosing ? "Modo visual" : tabs[tab], 10, 1, 21);
-        round(247, 5, 64, 22, 11, surface);
-        d.text("Vista  +", 257, 7, 11, accent);
+        round(239, 5, 74, 22, 10, ground);
+        d.text(modes[mode], 246, 8, 10, paper, 54);
+        line(300, 14, 303, 17, accent);
+        line(303, 17, 306, 14, accent);
         if (choosing) {
             for (int j = 0; j < 4; ++j) {
                 round(8, 39 + j * 25, 304, 24, 7, j == mode ? mix(surface, accent, .24f) : surface);
@@ -413,13 +475,18 @@ struct App {
                        229, 71 + 31 * j, 10, item.available ? accent : soft);
             }
         } else if (tab == 0) {
-            int home = i >= 0 ? i : paths.empty() ? -1 : 0;
-            round(8, 36, 304, 78, 10, mix(surface, accent, .17f));
-            auto &a = d.art(home, info, paths);
-            a.fit(13, 42, 65, 65);
-            d.text(i >= 0 ? "EN ESCUCHA" : "DESDE TU SD", 91, 43, 9, accent);
-            d.text(home >= 0 ? info[home].title : "Biblioteca vacía", 90, 61, 17, paper, 207);
-            d.text(home >= 0 ? info[home].artist : "Agrega MP3 en /Music", 91, 88, 12, soft, 204);
+            d.text("De tu biblioteca", 10, 28, 11, accent);
+            for (int n = 0; n < 2; ++n) {
+                int track = homeTrack(n);
+                if (track < 0)
+                    break;
+                int x = 10 + 157 * n;
+                d.art(track, info, paths).fit(x, 48, 48, 48);
+                d.text(info[track].title, x + 54, 50, 13, paper, 89);
+                d.text(info[track].artist, x + 54, 73, 10, soft, 89);
+            }
+            if (paths.empty())
+                d.text("Agrega MP3 en /Music", 10, 62, 13);
             round(8, 124, 147, 34, 8, surface);
             icon(6, 24, 141, accent);
             d.text("Favoritas", 38, 130, 14);
@@ -433,7 +500,8 @@ struct App {
                 d.text(query.empty() ? "Buscar canción, artista o álbum" : query, 37, 37, 12, soft, 264);
             } else
                 for (int j = 0; j < 3; ++j) {
-                    round(7 + j * 104, 34, 98, 23, 10, j == filter ? mix(surface, accent, .28f) : surface);
+                    round(7 + j * 104, 34, 98, 23, 10,
+                          j == filter ? mix(surface, accent, .28f) : surface);
                     std::string title = filters[j];
                     if (j == 2 && filter == 2 && !artists.empty())
                         title = artists[artistIndex].empty() ? "Sin artista" : artists[artistIndex];
@@ -442,13 +510,18 @@ struct App {
             for (int j = 0; j < 3 && first + j < (int)rows.size(); ++j) {
                 int idx = rows[first + j];
                 int y = 63 + j * 31;
-                round(7, y, 306, 29, 6, first + j == cursor ? mix(surface, accent, .12f) : surface);
+                if (first + j == cursor)
+                    rect(5, y + 3, 2, 22, accent);
+                rect(43, y + 29, 264, 1, mix(ground, theme, .38f));
                 d.art(idx, info, paths).fit(11, y + 2, 25, 25);
                 d.text(info[idx].title, 44, y, 13, paper, 228);
                 d.text(info[idx].artist.empty() ? "Música local" : info[idx].artist, 44, y + 16, 9, soft,
                        225);
                 if (i == idx)
-                    icon(4, 291, y + 14, accent);
+                    for (int bar = 0; bar < 3; ++bar) {
+                        int height = 4 + bar * 3;
+                        rect(286 + bar * 3, y + 19 - height, 2, height, accent);
+                    }
             }
             if (rows.empty())
                 d.text("Sin canciones en esta vista", 13, 90, 13, soft);
@@ -463,14 +536,16 @@ struct App {
         d.text(i >= 0 && !info[i].artist.empty() ? info[i].artist : status(s.status), 44, 188, 10, soft,
                166);
         icon(6, 230, 187, i >= 0 && fav.count(paths[i]) ? accent : soft);
-        disc(265,187,12,accent);
+        disc(265, 187, 12, accent);
         icon(s.status == Status::Playing ? 5 : 4, 265, 187, ground);
         icon(7, 298, 187, accent);
+        rect(10, 202, 300, 1, ground);
+        rect(10, 202, 300 * progress(), 1, accent);
         rect(0, 208, 320, 32, ground);
         for (int j = 0; j < 4; ++j) {
             unsigned c = j == tab ? accent : soft;
             if (j == tab)
-                round(j * 80 + 12, 208, 55, 2, 1, c);
+                round(j * 80 + 20, 211, 40, 15, 7, mix(ground, accent, .22f));
             icon(j, 40 + j * 80, 218, c);
             d.text(tabs[j], 40 + j * 80 - std::string(tabs[j]).size() * 2.5f, 226, 10, c);
         }

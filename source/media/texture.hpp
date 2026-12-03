@@ -5,7 +5,7 @@ struct Texture {
     C3D_Tex tex{};
     bool valid = false;
     int width = 0, height = 0;
-    unsigned dominant = 0xb7a6ef;
+    unsigned dominant = 0xb7a6ef, secondary = 0xdf95c8;
     Texture() = default;
     Texture(const Texture &) = delete;
     ~Texture() { clear(); }

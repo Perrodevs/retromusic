@@ -75,16 +75,30 @@ bool Texture::load(const std::string &path, long offset, unsigned bytes, int lim
                 hist[(p[0] >> 5) * 64 + (p[1] >> 5) * 8 + (p[2] >> 5)]++;
         }
     // Give visible chromatic clusters a chance against black borders and white lettering.
+    dominant = 0xb7a6ef;
     int bestScore = -1;
     for (unsigned bin = 0; bin < hist.size(); ++bin) {
         if (!hist[bin])
             continue;
         int red = (bin >> 6) * 32 + 16, green = ((bin >> 3) & 7) * 32 + 16, blue = (bin & 7) * 32 + 16;
-        int high = std::max({red,green,blue}), chroma = high - std::min({red,green,blue});
+        int high = std::max({red, green, blue}), chroma = high - std::min({red, green, blue});
         int score = hist[bin] * (32 + chroma) * (high < 55 ? 1 : 4);
         if (score > bestScore) {
             bestScore = score;
             dominant = (red << 16) | (green << 8) | blue;
+        }
+    }
+    secondary = dominant;
+    int bestDistance = 0;
+    for (unsigned bin = 0; bin < hist.size(); ++bin) {
+        if (hist[bin] < std::max(1, dw * dh / 150))
+            continue;
+        int r = (bin >> 6) * 32 + 16, g = ((bin >> 3) & 7) * 32 + 16, b = (bin & 7) * 32 + 16;
+        int distance = abs(r - int(dominant >> 16)) + abs(g - int((dominant >> 8) & 255)) +
+                       abs(b - int(dominant & 255));
+        if (distance > bestDistance) {
+            bestDistance = distance;
+            secondary = (r << 16) | (g << 8) | b;
         }
     }
     C3D_TexFlush(&tex);

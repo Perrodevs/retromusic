@@ -112,7 +112,8 @@ void Design::text(const std::string &s, float x, float y, float size, unsigned c
         float step = spacing[face][g] * k;
         if (x + step > start + width)
             break;
-        fonts[face].draw((g % 16) * cell, (g / 16) * cell, cell, cell, roundf(x - k), roundf(y), cell * k, cell * k, &tint);
+        fonts[face].draw((g % 16) * cell, (g / 16) * cell, cell, cell, roundf(x - k), roundf(y),
+                         cell * k, cell * k, &tint);
         x += step;
     }
 }
