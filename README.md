@@ -2,7 +2,7 @@
 
 Reproductor MP3 offline para Nintendo 3DS de PolloDEV. Día 02 de *30 Days, 30 Projects*.
 
-[Binario de la fase 02](builds/phase-02/RetroMusic.3dsx) · [Capturas, pruebas y permisos de los Music Buddies](docs/phase02/README.md)
+[Binario Midnight Premium](builds/midnight-premium/RetroMusic.3dsx) · [Comparación de las seis pantallas](docs/midnight-premium/comparaciones.jpg) · [Capturas, pruebas y permisos de los Music Buddies](docs/phase02/README.md)
 
 ## Primer arranque
 
@@ -15,10 +15,10 @@ Reproductor MP3 offline para Nintendo 3DS de PolloDEV. Día 02 de *30 Days, 30 P
 | Dónde | Acción |
 |---|---|
 | Barra inferior | Cambiar entre Inicio, Buscar, Biblioteca y Buddy. |
-| Biblioteca | Tocar una fila para reproducir. Tocar Todas, Favoritas o Artista para filtrar. Volver a tocar Artista recorre los nombres. |
+| Biblioteca | Deslizar verticalmente para recorrer las filas y tocar una para reproducir. Tocar Todas, Favoritas o Artista para filtrar. Volver a tocar Artista recorre los nombres. |
 | Buscar | Escribir con el teclado táctil y tocar Listo para ver coincidencias de título, artista o álbum. |
 | Mini reproductor | Corazón para marcar favorita, pausa para alternar reproducción y flecha para avanzar. Tocar el título abre las vistas y el volumen. |
-| Vista + | Elegir Álbum, Buddy, Vinilo o Visualizador durante la reproducción. |
+| Selector con el nombre del modo | Elegir Álbum, Buddy, Vinilo o Visualizador durante la reproducción. |
 | Buddy | Tocar un clip instalado, avanzar con Más o elegir Aleatorio o Apagar. |
 | A / B | Reproducir la selección o alternar pausa / cerrar el menú abierto o detener. |
 | ↑ / ↓ y ← / → | Mover la selección y saltar cinco segundos hacia atrás o adelante. |

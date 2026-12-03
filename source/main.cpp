@@ -69,12 +69,14 @@ struct App {
     int gestureY = -1, gestureX = 0, gestureFirst = 0;
     bool dragging = false;
     float progress() const { return s.duration ? std::clamp(s.seconds / s.duration, 0.f, 1.f) : 0; }
-    int homeTrack(int column) const {
-        int found = 0;
-        for (int n = 0; n < (int)paths.size(); ++n)
-            if (n != s.track && found++ == column)
-                return n;
-        return -1;
+    int homePicks[2]{-1,-1};
+    void updateHome(int playing) {
+        homePicks[0]=homePicks[1]=-1;
+        int count=0;
+        for(int n=0; n<(int)info.size() && count<2; ++n) {
+            auto same=[&](int i){return i>=0 && info[n].title==info[i].title && info[n].artist==info[i].artist;};
+            if (!same(playing) && !same(homePicks[0])) homePicks[count++]=n;
+        }
     }
     App() {
         mkdir("sdmc:/3ds", 0777);
@@ -84,6 +86,7 @@ struct App {
             info.push_back(readTags(p));
             artistNames.insert(info.back().artist);
         }
+        updateHome(-1);
         artists.assign(artistNames.begin(), artistNames.end());
         std::ifstream f(config + "favorites.txt");
         std::string p;
@@ -176,7 +179,7 @@ struct App {
                 choosing = false;
             return;
         }
-        if (x >= 239 && y < 33) {
+        if (x >= 225 && y < 33) {
             choosing = true;
             typing = false;
             return;
@@ -227,7 +230,7 @@ struct App {
         }
         if (tab == 0) {
             if (y >= 36 && y < 110) {
-                int next = homeTrack(x / 160);
+                int next = homePicks[x / 160];
                 if (next >= 0)
                     play(next);
             } else if (y >= 119) {
@@ -341,11 +344,11 @@ struct App {
         for (int i = 0; i < 32; ++i) {
             int source = i < 16 ? 15 - i : i - 16;
             float input = s.status == Status::Playing
-                              ? std::max(s.envelope[source * 2], s.envelope[source * 2 + 1])
+                              ? (s.envelope[source * 2] + s.envelope[source * 2 + 1]) * .5f
                               : 0;
             float dt = std::min<u64>(100, osGetTime() - last) / 1000.f;
             levels[i] += (input - levels[i]) * std::min(1.f, dt * (input > levels[i] ? 27.f : 7.f));
-            float amp = 2 + h * std::min(1.f, sqrtf(levels[i]) * 1.8f);
+            float amp = 2 + h * std::min(1.f, levels[i] * 3.5f);
             unsigned light = mix(accent, second, source / 23.f);
             C2D_DrawRectangle(x + i * w / 32.f, y - amp / 2, 0, w / 32.f * .65f, amp, ink(light),
                               ink(light), ink(mix(ground, light, .43f)), ink(mix(ground, light, .43f)));
@@ -438,8 +441,8 @@ struct App {
         C2D_DrawRectangle(0, 0, 0, 320, 240, ink(mix(ground, second, .29f)),
                           ink(mix(ground, theme, .65f)), ink(ground), ink(ground));
         d.text(choosing ? "Modo visual" : tabs[tab], 10, 1, 21);
-        round(239, 5, 74, 22, 10, ground);
-        d.text(modes[mode], 246, 8, 10, paper, 54);
+        round(225, 5, 88, 22, 10, ground);
+        d.text(modes[mode], 232, 8, 11, paper, 65);
         line(300, 14, 303, 17, accent);
         line(303, 17, 306, 14, accent);
         if (choosing) {
@@ -477,7 +480,7 @@ struct App {
         } else if (tab == 0) {
             d.text("De tu biblioteca", 10, 28, 11, accent);
             for (int n = 0; n < 2; ++n) {
-                int track = homeTrack(n);
+                int track = homePicks[n];
                 if (track < 0)
                     break;
                 int x = 10 + 157 * n;
@@ -513,7 +516,9 @@ struct App {
                 if (first + j == cursor)
                     rect(5, y + 3, 2, 22, accent);
                 rect(43, y + 29, 264, 1, mix(ground, theme, .38f));
-                d.art(idx, info, paths).fit(11, y + 2, 25, 25);
+                auto &thumb=d.art(idx,info,paths);
+                int side=std::min(thumb.width,thumb.height);
+                thumb.draw((thumb.width-side)/2,(thumb.height-side)/2,side,side,11,y+2,25,25);
                 d.text(info[idx].title, 44, y, 13, paper, 228);
                 d.text(info[idx].artist.empty() ? "Música local" : info[idx].artist, 44, y + 16, 9, soft,
                        225);
@@ -581,6 +586,7 @@ int main() {
             app.input(keys);
             if (app.shuffle && app.previousTrack != app.s.track && app.s.track >= 0)
                 app.buddies.randomize();
+            if (app.previousTrack != app.s.track) app.updateHome(app.s.track);
             app.previousTrack = app.s.track;
             if (measure && osGetTime() - sampled >= 10000) {
                 sampled = osGetTime();
