@@ -76,7 +76,7 @@ struct App {
     u64 scanMs = osGetTime() - scanStart;
     std::vector<Track> info;
     Player player{paths};
-    Design d;
+    Design &d;
     Records lists, prefs;
     Strings history, entries, groups;
     std::vector<int> activeQueue;
@@ -136,7 +136,7 @@ struct App {
                 homePicks[count++] = n;
         }
     }
-    App(bool rebuild = false) {
+    App(Design &design, bool rebuild) : d(design) {
         mkdir("sdmc:/3ds", 0777);
         mkdir(config.c_str(), 0777);
         u64 indexStart = osGetTime();
@@ -190,10 +190,16 @@ struct App {
             }
         }
         player.send(Action::Shuffle, shuffle);
-        std::ifstream f(config + "favorites.txt");
-        std::string p;
-        while (!library.count("migrated") && std::getline(f, p))
-            fav.insert(p);
+        auto legacy = config + "favorites.txt";
+        struct stat legacyStat{};
+        if (!library.count("migrated") && !stat(legacy.c_str(), &legacyStat) &&
+            legacyStat.st_size <= 2 * 1024 * 1024) {
+            std::ifstream f(legacy);
+            std::string p;
+            while (fav.size() < 2048 && std::getline(f, p))
+                if (p.size() < 768)
+                    fav.insert(p);
+        }
         if (!prefs.count("seen"))
             panel(Page::Welcome);
         refresh();
@@ -622,7 +628,19 @@ int main() {
     auto *bot = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     bool again = false;
     do {
-        App app(again);
+        Design design;
+        C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+        C2D_TargetClear(top, ink(bg));
+        C2D_SceneBegin(top);
+        design.text("RetroMusic", 22, 81, 30, paper);
+        design.text("Midnight Edition", 24, 128, 15, lav);
+        C2D_TargetClear(bot, ink(bg));
+        C2D_SceneBegin(bot);
+        design.text("Leyendo /Music", 16, 62, 19, paper);
+        design.text("Scanning your SD library...", 16, 100, 13, soft);
+        C3D_FrameEnd(0);
+        C3D_FrameSync();
+        App app(design, again);
         again = false;
         struct stat flag{};
         bool measure = stat((config + "measure.flag").c_str(), &flag) == 0;

@@ -423,8 +423,13 @@ void App::panelDraw() {
         d.text(tr("Sin canciones", "No tracks"), 14, 58, 13, soft);
     if (entries.size() > 5) {
         d.text("<", 12, 151, 13, accent);
-        d.text(std::to_string(choice / 5 + 1) + " / " + std::to_string((entries.size() + 4) / 5), 138,
-               152, 11, soft);
+        if (page == Page::Player) {
+            rect(53, 158, 214, 2, surface);
+            rect(53, 158, 214 * progress(), 2, accent);
+            disc(53 + 214 * progress(), 159, 3, accent);
+        } else
+            d.text(std::to_string(choice / 5 + 1) + " / " + std::to_string((entries.size() + 4) / 5),
+                   138, 152, 11, soft);
         d.text(">", 290, 151, 13, accent);
     }
 }
@@ -508,6 +513,11 @@ void App::panelInput(u32 k) {
         }
         if (y < 27 && x > 247) {
             back();
+            return;
+        }
+        if (page == Page::Player && y >= 151 && x >= 52 && x <= 268) {
+            player.send(Action::Seek,
+                        int(s.duration * std::clamp((x - 53) / 214.f, 0.f, 1.f) - s.seconds));
             return;
         }
         if (y >= 151 && entries.size() > 5) {

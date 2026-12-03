@@ -164,7 +164,7 @@ void Player::stream() {
                     ndspChnSetPaused(channel, pause);
                     s.status = pause ? Status::Paused : Status::Playing;
                 } else
-                    play(std::max(0, s.track));
+                    play(s.track<0?queue.current():s.track);
                 break;
             case Action::Seek:
                 if (s.status == Status::Playing || s.status == Status::Paused) {
