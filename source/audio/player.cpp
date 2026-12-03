@@ -1,17 +1,21 @@
 #include "player.hpp"
 #include "decoder.hpp"
+#include "queue.hpp"
 #include <algorithm>
 #include <cmath>
 
 namespace {
 constexpr unsigned blocks = 3, frames = 2048;
 constexpr int channel = 0;
-}
+} // namespace
 
-Player::Player(const std::vector<std::string>& library) : tracks(library) {
+Player::Player(const std::vector<std::string> &library) : tracks(library) {
+    visibleQueue.resize(library.size());
+    std::iota(visibleQueue.begin(), visibleQueue.end(), 0);
     LightLock_Init(&lock);
     worker = threadCreate(run, this, 64 * 1024, 0x29, -2, false);
-    if (!worker) published.status = Status::NoMemory;
+    if (!worker)
+        published.status = Status::NoMemory;
 }
 
 Player::~Player() {
@@ -22,7 +26,7 @@ Player::~Player() {
     }
 }
 
-void Player::run(void* self) { static_cast<Player*>(self)->stream(); }
+void Player::run(void *self) { static_cast<Player *>(self)->stream(); }
 
 Playback Player::state() {
     LightLock_Lock(&lock);
@@ -31,12 +35,27 @@ Playback Player::state() {
     return result;
 }
 
+std::vector<int> Player::queueSnapshot() {
+    LightLock_Lock(&lock);
+    auto q = visibleQueue;
+    LightLock_Unlock(&lock);
+    return q;
+}
 void Player::send(Action action, int value) {
     LightLock_Lock(&lock);
-    if (commands.size() < 64) commands.push_back({action, value});
+    if (commands.size() < 64)
+        commands.push_back({action, value, {}});
     LightLock_Unlock(&lock);
 }
 
+void Player::setQueue(std::vector<int> indices, int start) {
+    if (indices.empty())
+        return;
+    LightLock_Lock(&lock);
+    if (commands.size() < 64)
+        commands.push_back({Action::Queue, start, std::move(indices)});
+    LightLock_Unlock(&lock);
+}
 void Player::stream() {
     Playback s;
     auto publish = [&] {
@@ -49,7 +68,7 @@ void Player::stream() {
         publish();
         return;
     }
-    auto* pcm = static_cast<int16_t*>(linearAlloc(blocks * frames * 2 * sizeof(int16_t)));
+    auto *pcm = static_cast<int16_t *>(linearAlloc(blocks * frames * 2 * sizeof(int16_t)));
     if (!pcm) {
         s.status = Status::NoMemory;
         publish();
@@ -80,7 +99,8 @@ void Player::stream() {
         ndspChnSetMix(channel, mix);
     };
     auto play = [&](int track) {
-        if (track < 0 || track >= (int)tracks.size()) return;
+        if (track < 0 || track >= (int)tracks.size())
+            return;
         clear();
         decoder.close();
         s.track = track;
@@ -92,9 +112,15 @@ void Player::stream() {
         }
         s.duration = (double)decoder.length() / decoder.rate();
         ndspChnSetRate(channel, decoder.rate());
-        ndspChnSetFormat(channel, decoder.channels() == 1 ? NDSP_FORMAT_MONO_PCM16 : NDSP_FORMAT_STEREO_PCM16);
+        ndspChnSetFormat(channel,
+                         decoder.channels() == 1 ? NDSP_FORMAT_MONO_PCM16 : NDSP_FORMAT_STEREO_PCM16);
         s.status = Status::Playing;
     };
+    TrackQueue queue(osGetTime());
+    std::vector<int> indices(tracks.size());
+    std::iota(indices.begin(), indices.end(), 0);
+    queue.set(indices, 0);
+    int repeat = 0;
     ndspChnReset(channel);
     ndspSetOutputMode(NDSP_OUTPUT_STEREO);
     ndspChnSetInterp(channel, NDSP_INTERP_LINEAR);
@@ -104,28 +130,54 @@ void Player::stream() {
         LightLock_Lock(&lock);
         commands.swap(batch);
         LightLock_Unlock(&lock);
-        for (auto c : batch) {
+        bool queueChanged = false;
+        for (auto &c : batch) {
+            queueChanged |= c.action == Action::Queue || c.action == Action::Play ||
+                            c.action == Action::Append || c.action == Action::Shuffle;
             switch (c.action) {
-            case Action::Play: play(c.value); break;
-            case Action::Next: if (!tracks.empty()) play((s.track + 1) % tracks.size()); break;
-            case Action::Previous: play(std::max(0, s.track - 1)); break;
+            case Action::Play:
+                queue.set(indices, c.value);
+                play(c.value);
+                break;
+            case Action::Queue:
+                queue.set(std::move(c.items), c.value);
+                play(queue.current());
+                break;
+            case Action::Shuffle:
+                queue.shuffle(c.value, s.track);
+                break;
+            case Action::Append:
+                queue.append(c.value);
+                break;
+            case Action::Repeat:
+                repeat = c.value;
+                break;
+            case Action::Next:
+                play(queue.step(1, false, repeat));
+                break;
+            case Action::Previous:
+                play(queue.step(-1, false, repeat));
+                break;
             case Action::Toggle:
                 if (s.status == Status::Playing || s.status == Status::Paused) {
                     bool pause = s.status == Status::Playing;
                     ndspChnSetPaused(channel, pause);
                     s.status = pause ? Status::Paused : Status::Playing;
-                } else play(std::max(0, s.track));
+                } else
+                    play(std::max(0, s.track));
                 break;
             case Action::Seek:
                 if (s.status == Status::Playing || s.status == Status::Paused) {
                     bool paused = s.status == Status::Paused;
-                    float target = std::clamp(s.seconds + c.value, 0.f, std::max(0.f, s.duration - .05f));
+                    float target =
+                        std::clamp(s.seconds + c.value, 0.f, std::max(0.f, s.duration - .05f));
                     clear();
                     cursor = static_cast<uint64_t>((double)target * decoder.rate());
                     if (decoder.seek(cursor)) {
                         s.seconds = target;
                         ndspChnSetPaused(channel, paused);
-                    } else s.status = Status::Invalid;
+                    } else
+                        s.status = Status::Invalid;
                 }
                 break;
             case Action::Volume:
@@ -140,19 +192,32 @@ void Player::stream() {
                 break;
             }
         }
+        if (queueChanged) {
+            LightLock_Lock(&lock);
+            visibleQueue = queue.sequence();
+            LightLock_Unlock(&lock);
+        }
         if (s.status == Status::Playing) {
-            if (primed && !eof && std::all_of(wave,wave+blocks,[](const ndspWaveBuf& w){return w.status==NDSP_WBUF_DONE;}))
+            if (primed && !eof && std::all_of(wave, wave + blocks, [](const ndspWaveBuf &w) {
+                    return w.status == NDSP_WBUF_DONE;
+                }))
                 ++s.drainedQueues;
             for (unsigned n = 0; n < blocks && !eof; ++n) {
-                auto& w = wave[slot];
-                if (w.status != NDSP_WBUF_FREE && w.status != NDSP_WBUF_DONE) break;
+                auto &w = wave[slot];
+                if (w.status != NDSP_WBUF_FREE && w.status != NDSP_WBUF_DONE)
+                    break;
+                u64 decodeStart = svcGetSystemTick();
                 unsigned count = decoder.read(w.data_pcm16, frames);
-                if (!count) { eof = true; break; }
+                s.decodeMicros = (svcGetSystemTick() - decodeStart) * 1000000ULL / SYSCLOCK_ARM11;
+                if (!count) {
+                    eof = true;
+                    break;
+                }
                 unsigned samples = count * decoder.channels();
-                auto& bars = peaks[slot];
+                auto &bars = peaks[slot];
                 bars.fill(0);
                 for (unsigned j = 0; j < samples; ++j) {
-                    auto& peak = bars[j * bars.size() / samples];
+                    auto &peak = bars[j * bars.size() / samples];
                     peak = std::max(peak, std::abs((int)w.data_pcm16[j]) / 32768.f);
                 }
                 starts[slot] = cursor;
@@ -173,7 +238,9 @@ void Player::stream() {
                 }
             }
             if (eof && !pending) {
-                if (s.track + 1 < (int)tracks.size()) play(s.track + 1);
+                int next = queue.step(1, true, repeat);
+                if (next >= 0)
+                    play(next);
                 else {
                     s.status = Status::Ended;
                     s.seconds = s.duration;
@@ -189,4 +256,3 @@ void Player::stream() {
     ndspExit();
     linearFree(pcm);
 }
-

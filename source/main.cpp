@@ -1,6 +1,7 @@
 #include "audio/player.hpp"
 #include "library/library.hpp"
-#include "media/buddies.hpp"
+#include "library/storage.hpp"
+#include <numeric>
 #include "ui.hpp"
 #include <algorithm>
 #include <cmath>
@@ -12,9 +13,9 @@
 
 using namespace ui;
 namespace {
-const char *tabs[] = {"Inicio", "Buscar", "Biblioteca", "Buddy"};
-const char *modes[] = {"Álbum", "Buddy", "Vinilo", "Visualizador"};
-const char *filters[] = {"Todas", "Favoritas", "Artista"};
+const char *tabs[] = {"Inicio", "Buscar", "Biblioteca", "Ajustes"};
+const char *modes[] = {"Álbum", "Vinilo", "Visualizador"};
+
 const std::string config = "sdmc:/3ds/RetroMusic/";
 std::string timecode(float s) {
     char b[20];
@@ -27,7 +28,13 @@ std::string lower(std::string s) {
         c = std::tolower((unsigned char)c);
     return s;
 }
-std::string status(Status s) {
+std::string status(Status s, bool english) {
+    if (english) {
+        const char *names[] = {"Ready",       "Playing",        "Paused",
+                               "Queue ended", "Unreadable MP3", "Check DSP firmware",
+                               "Low memory"};
+        return names[(int)s];
+    }
     switch (s) {
     case Status::Playing:
         return "Reproduciendo";
@@ -45,18 +52,64 @@ std::string status(Status s) {
         return "Listo";
     }
 }
+enum class Page {
+    None,
+    Welcome,
+    Settings,
+    About,
+    Player,
+    Modes,
+    Queue,
+    Library,
+    Groups,
+    Lists,
+    List,
+    Add,
+    Append,
+    Members,
+    Member,
+    Delete
+};
 struct App {
     std::vector<std::string> paths = scanMusic("sdmc:/Music");
     std::vector<Track> info;
     Player player{paths};
     Design d;
-    Buddies buddies;
+    Records lists, prefs;
+    Strings history, entries, groups;
+    std::vector<int> activeQueue;
+    Page page = Page::None;
+    int choice = 0, member = 0, sort = 0, repeat = 0, defaultMode = 0, volume = 80;
+    std::string group, listName, pageTitle;
+    bool english = false, adaptive = true, resume = true, economy = false, rescan = false;
+    u64 checkpoint = 0;
+    void panel(Page next);
+    void activate(int n);
+    void panelDraw();
+    void panelInput(u32 k);
+    void savePrefs();
+    void saveSession();
+    void tick();
+    void startQueue(std::vector<int> q, int track);
+    std::string nameInput(const std::string &initial);
+    void writeLists();
+    const char *tr(const char *es, const char *en) const { return english ? en : es; }
+
+    void syncLibrary();
+    const char *modeName(int i) const {
+        static const char *en[] = {"Album", "Vinyl", "Visualizer"};
+        return english ? en[i] : modes[i];
+    }
+    const char *tabName(int i) const {
+        static const char *en[] = {"Home", "Search", "Library", "Settings"};
+        return english ? en[i] : tabs[i];
+    }
+
     std::set<std::string> fav;
     std::vector<int> rows;
-    std::vector<std::string> artists;
-    size_t artistIndex = 0;
-    int tab = 0, mode = 0, filter = 0, cursor = 0, first = 0, buddyFirst = 0, previousTrack = -1;
-    bool choosing = false, typing = false, shuffle = false;
+
+    int tab = 0, mode = 0, filter = 0, cursor = 0, first = 0, previousTrack = -1;
+    bool typing = false, shuffle = false;
     std::string query, notice;
     u64 transition = 0, noticeUntil = 0, last = osGetTime();
     float angle = 0, speed = 0;
@@ -69,30 +122,67 @@ struct App {
     int gestureY = -1, gestureX = 0, gestureFirst = 0;
     bool dragging = false;
     float progress() const { return s.duration ? std::clamp(s.seconds / s.duration, 0.f, 1.f) : 0; }
-    int homePicks[2]{-1,-1};
+    int homePicks[2]{-1, -1};
     void updateHome(int playing) {
-        homePicks[0]=homePicks[1]=-1;
-        int count=0;
-        for(int n=0; n<(int)info.size() && count<2; ++n) {
-            auto same=[&](int i){return i>=0 && info[n].title==info[i].title && info[n].artist==info[i].artist;};
-            if (!same(playing) && !same(homePicks[0])) homePicks[count++]=n;
+        homePicks[0] = homePicks[1] = -1;
+        int count = 0;
+        for (int n = 0; n < (int)info.size() && count < 2; ++n) {
+            auto same = [&](int i) {
+                return i >= 0 && info[n].title == info[i].title && info[n].artist == info[i].artist;
+            };
+            if (!same(playing) && !same(homePicks[0]))
+                homePicks[count++] = n;
         }
     }
-    App() {
+    App(bool rebuild = false) {
         mkdir("sdmc:/3ds", 0777);
         mkdir(config.c_str(), 0777);
-        std::set<std::string> artistNames;
-        for (auto &p : paths) {
-            info.push_back(readTags(p));
-            artistNames.insert(info.back().artist);
-        }
+        info = indexTracks(paths, config + "index.bin", rebuild);
         updateHome(-1);
-        artists.assign(artistNames.begin(), artistNames.end());
+        lists = loadRecords(config + "lists.bin");
+        prefs = loadRecords(config + "settings.bin");
+        auto opt = [&](const char *k, int fallback, int hi) {
+            auto it = prefs.find(k);
+            return it == prefs.end() || it->second.empty()
+                       ? fallback
+                       : std::clamp(atoi(it->second[0].c_str()), 0, hi);
+        };
+        english = opt("english", 0, 1);
+        adaptive = opt("adaptive", 1, 1);
+        resume = opt("resume", 1, 1);
+        economy = opt("economy", 0, 1);
+        defaultMode = mode = opt("mode", 0, 2);
+        volume = opt("volume", 80, 100);
+        sort = opt("sort", 0, 3);
+        repeat = opt("repeat", 0, 2);
+        shuffle = opt("shuffle", 0, 1);
+        auto library = loadRecords(config + "library.bin");
+        history = library["history"];
+        for (auto &path : library["favorites"])
+            fav.insert(path);
+        player.send(Action::Volume, volume - 80);
+        player.send(Action::Repeat, repeat);
+        activeQueue.resize(paths.size());
+        std::iota(activeQueue.begin(), activeQueue.end(), 0);
+        if (resume) {
+            auto session = loadRecords(config + "session.bin");
+            auto &v = session["last"];
+            if (v.size() == 2) {
+                auto it = std::find(paths.begin(), paths.end(), v[0]);
+                if (it != paths.end()) {
+                    player.setQueue(activeQueue, int(it - paths.begin()));
+                    player.send(Action::Seek, std::clamp(atoi(v[1].c_str()), 0, 86400));
+                    player.send(Action::Toggle);
+                }
+            }
+        }
+        player.send(Action::Shuffle, shuffle);
         std::ifstream f(config + "favorites.txt");
         std::string p;
-        while (std::getline(f, p))
+        while (!library.count("migrated") && std::getline(f, p))
             fav.insert(p);
-        srand(osGetTime());
+        if (!prefs.count("seen"))
+            panel(Page::Welcome);
         refresh();
     }
     void message(std::string msg) {
@@ -107,49 +197,67 @@ struct App {
             fav.erase(key);
         else
             fav.insert(key);
-        std::string tmp = config + "favorites.tmp";
-        std::ofstream out(tmp);
-        for (auto &p : fav)
-            out << p << '\n';
-        out.close();
-        if (!out || rename(tmp.c_str(), (config + "favorites.txt").c_str()))
-            message("No se pudo guardar");
+        syncLibrary();
         refresh();
     }
     void refresh() {
         rows.clear();
         auto q = lower(query);
-        for (int i = 0; i < (int)paths.size(); ++i) {
-            auto &t = info[i];
-            if (tab == 2 && filter == 1 && !fav.count(paths[i]))
-                continue;
-            if (tab == 2 && filter == 2 && !artists.empty() && t.artist != artists[artistIndex])
-                continue;
-            if (tab == 1 && lower(t.title + " " + t.artist + " " + t.album).find(q) == std::string::npos)
-                continue;
-            rows.push_back(i);
+        if (tab == 2 && filter == 5) {
+            for (auto &p : history) {
+                auto it = std::lower_bound(paths.begin(), paths.end(), p);
+                if (it != paths.end() && *it == p)
+                    rows.push_back(it - paths.begin());
+            }
+        } else {
+            for (int i = 0; i < (int)paths.size(); ++i) {
+                auto &t = info[i];
+                if (tab == 2 &&
+                    ((filter == 1 && !fav.count(paths[i])) || (filter == 2 && t.artist != group) ||
+                     (filter == 3 && t.album != group) || (filter == 4 && t.genre != group)))
+                    continue;
+                if (tab == 1 &&
+                    lower(t.title + " " + t.artist + " " + t.album + " " + t.genre).find(q) ==
+                        std::string::npos)
+                    continue;
+                rows.push_back(i);
+            }
+            if (sort)
+                std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) {
+                    auto value = [&](int i) -> const std::string & {
+                        return sort == 1 ? info[i].title : sort == 2 ? info[i].artist : info[i].album;
+                    };
+                    return value(a) < value(b);
+                });
         }
         cursor = std::clamp(cursor, 0, std::max(0, (int)rows.size() - 1));
         first = cursor / 3 * 3;
     }
     void openTab(int n) {
+        page = Page::None;
         tab = n;
         cursor = first = 0;
-        typing = choosing = false;
+        typing = false;
         refresh();
+        if (n == 3)
+            panel(Page::Settings);
     }
     void setMode(int n) {
         mode = n;
-        choosing = false;
+
         transition = osGetTime();
     }
-    void play(int i) { player.send(i == s.track ? Action::Toggle : Action::Play, i); }
-    void choose(int i) {
-        if (!buddies.select(i))
-            message("Importa el archivo autorizado");
+    void play(int i) {
+        if (i == s.track && (s.status == Status::Playing || s.status == Status::Paused)) {
+            player.send(Action::Toggle);
+            return;
+        }
+        if (tab == 1 || tab == 2)
+            startQueue(rows, i);
         else {
-            setMode(1);
-            shuffle = false;
+            std::vector<int> all(paths.size());
+            std::iota(all.begin(), all.end(), 0);
+            startQueue(std::move(all), i);
         }
     }
     void touch(int x, int y) {
@@ -165,22 +273,11 @@ struct App {
             else if (x >= 215)
                 favorite();
             else
-                choosing = !choosing;
-            return;
-        }
-        if (choosing && y >= 140 && y < 169) {
-            player.send(Action::Volume, x < 160 ? -10 : 10);
-            return;
-        }
-        if (choosing) {
-            if (y >= 39 && y < 139)
-                setMode(std::min(3, (y - 39) / 25));
-            else
-                choosing = false;
+                panel(Page::Player);
             return;
         }
         if (x >= 225 && y < 33) {
-            choosing = true;
+            panel(Page::Modes);
             typing = false;
             return;
         }
@@ -207,27 +304,6 @@ struct App {
             refresh();
             return;
         }
-        if (tab == 3) {
-            if (y >= 34 && y < 62) {
-                if (x < 95) {
-                    choose(-1);
-                } else if (x < 205) {
-                    shuffle = !shuffle;
-                    if (shuffle) {
-                        buddies.randomize();
-                        setMode(1);
-                    }
-                } else
-                    buddyFirst = (buddyFirst + 3 >= (int)buddies.list.size() ? 0 : buddyFirst + 3);
-                return;
-            }
-            if (y >= 65 && y < 158) {
-                int i = buddyFirst + (y - 65) / 31;
-                if (i < (int)buddies.list.size())
-                    choose(i);
-            }
-            return;
-        }
         if (tab == 0) {
             if (y >= 36 && y < 110) {
                 int next = homePicks[x / 160];
@@ -245,15 +321,26 @@ struct App {
         }
         if (y >= 34 && y < 61) {
             if (tab == 1) {
-                typing = true;
+                SwkbdState kb;
+                swkbdInit(&kb, SWKBD_TYPE_NORMAL, 2, 64);
+                swkbdSetInitialText(&kb, query.c_str());
+                swkbdSetHintText(&kb, tr("Buscar música", "Search music"));
+                char buf[257]{};
+                if (swkbdInputText(&kb, buf, sizeof buf) == SWKBD_BUTTON_CONFIRM) {
+                    query = buf;
+                    cursor = 0;
+                    refresh();
+                }
                 return;
             }
-            int next = std::min(2, x / 106);
-            if (next == 2 && filter == 2 && !artists.empty())
-                artistIndex = (artistIndex + 1) % artists.size();
-            filter = next;
-            cursor = 0;
-            refresh();
+            if (x < 108)
+                panel(Page::Library);
+            else if (x < 212) {
+                sort = (sort + 1) % 4;
+                refresh();
+                savePrefs();
+            } else
+                panel(Page::Lists);
             return;
         }
         if (y >= 63 && y < 157) {
@@ -269,10 +356,14 @@ struct App {
         }
     }
     void input(u32 k) {
+        if (page != Page::None) {
+            panelInput(k);
+            return;
+        }
         if (k & KEY_SELECT)
             openTab((tab + 1) % 4);
         if (k & KEY_X)
-            setMode((mode + 1) % 4);
+            setMode((mode + 1) % 3);
         if (k & KEY_L)
             player.send(Action::Previous);
         if (k & KEY_R)
@@ -280,8 +371,8 @@ struct App {
         if (k & KEY_Y)
             favorite();
         if (k & KEY_B) {
-            if (typing || choosing) {
-                typing = choosing = false;
+            if (typing) {
+                typing = false;
             } else
                 player.send(Action::Stop);
         }
@@ -290,23 +381,15 @@ struct App {
         if (k & KEY_RIGHT)
             player.send(Action::Seek, 5);
         if (k & KEY_UP) {
-            if (tab == 3)
-                buddyFirst = std::max(0, buddyFirst - 1);
-            else
-                cursor = std::max(0, cursor - 1);
+            cursor = std::max(0, cursor - 1);
         }
         if (k & KEY_DOWN) {
-            if (tab == 3)
-                buddyFirst = std::min((int)buddies.list.size() - 1, buddyFirst + 1);
-            else
-                cursor = std::min(std::max(0, (int)rows.size() - 1), cursor + 1);
+            cursor = std::min(std::max(0, (int)rows.size() - 1), cursor + 1);
         }
         if (k & (KEY_UP | KEY_DOWN))
             first = cursor / 3 * 3;
         if (k & KEY_A) {
-            if (tab == 3)
-                choose(buddyFirst);
-            else if (tab == 0)
+            if (tab == 0)
                 player.send(Action::Toggle);
             else if (!rows.empty())
                 play(rows[cursor]);
@@ -314,7 +397,7 @@ struct App {
         if (k & KEY_TOUCH) {
             touchPosition p;
             hidTouchRead(&p);
-            if ((tab == 2 || tab == 1) && !choosing && !typing && p.py >= 63 && p.py < 157) {
+            if ((tab == 2 || tab == 1) && !typing && p.py >= 63 && p.py < 157) {
                 gestureY = p.py;
                 gestureX = p.px;
                 gestureFirst = first;
@@ -341,12 +424,13 @@ struct App {
         }
     }
     void waves(int x, int y, int w, int h) {
+        float dt = std::min<u64>(100, osGetTime() - last) / 1000.f;
         for (int i = 0; i < 32; ++i) {
             int source = i < 16 ? 15 - i : i - 16;
             float input = s.status == Status::Playing
                               ? (s.envelope[source * 2] + s.envelope[source * 2 + 1]) * .5f
                               : 0;
-            float dt = std::min<u64>(100, osGetTime() - last) / 1000.f;
+
             levels[i] += (input - levels[i]) * std::min(1.f, dt * (input > levels[i] ? 27.f : 7.f));
             float amp = 2 + h * std::min(1.f, levels[i] * 3.5f);
             unsigned light = mix(accent, second, source / 23.f);
@@ -357,14 +441,16 @@ struct App {
     void upper() {
         auto now = osGetTime();
         int i = s.track;
-        Track empty{"Elige una pista", "Biblioteca SD", "", 0, 0};
+        Track empty{
+            tr("Elige una pista", "Select a track"), tr("Biblioteca SD", "SD library"), "", 0, 0, {}};
         auto &t = i < 0 ? empty : info[i];
         auto &img = d.art(i, info, paths);
-        if (targetColor != img.dominant || toSecond != img.secondary) {
+        if (targetColor != (adaptive ? img.dominant : lav) ||
+            toSecond != (adaptive ? img.secondary : lav)) {
             startColor = theme;
             fromSecond = second;
-            toSecond = img.secondary;
-            targetColor = img.dominant;
+            toSecond = adaptive ? img.secondary : lav;
+            targetColor = adaptive ? img.dominant : lav;
             colorStart = now;
         }
         float f = std::min(1.f, (now - colorStart) / 650.f);
@@ -378,14 +464,14 @@ struct App {
                           ink(mix(ground, second, .27f)), ink(ground));
         d.text("RetroMusic", 13, 4, 16,
                ((glow >> 16) * 3 + ((glow >> 8) & 255) * 6 + (glow & 255) > 1450) ? bg : paper);
-        d.text(std::string(modes[mode]), 319, 8, 12, paper);
-        if (mode == 0 || mode == 2) {
+        d.text(std::string(modeName(mode)), 319, 8, 12, paper);
+        if (mode == 0 || mode == 1) {
             if (mode == 0) {
 
                 if (img.valid)
                     img.fit(10, 28, 172, 172);
                 else
-                    d.text("Sin carátula", 37, 102, 16, soft);
+                    d.text(tr("Sin carátula", "No artwork"), 37, 102, 16, soft);
             } else {
                 float elapsed = std::min<u64>(100, now - last) / 1000.f;
                 speed += (float(s.status == Status::Playing) - speed) * std::min(1.f, elapsed * 5);
@@ -408,18 +494,11 @@ struct App {
             }
 
             d.text(t.title, 193, 56, 24, paper, 201);
-            d.text(t.artist.empty() ? "Artista desconocido" : t.artist, 194, 93, 14, paper, 204);
-            d.text(t.album.empty() ? "Música local" : t.album, 194, 115, 11, soft, 203);
+            d.text(t.artist.empty() ? tr("Artista desconocido", "Unknown artist") : t.artist, 194, 93,
+                   14, paper, 204);
+            d.text(t.album.empty() ? tr("Música local", "Local music") : t.album, 194, 115, 11, soft,
+                   203);
             waves(194, 166, 190, 25);
-        } else if (mode == 1) {
-            if (buddies.selected >= 0)
-                buddies.draw(8, 31, 384, 153);
-            else {
-                d.text("Elige tu Music Buddy", 21, 84, 22);
-                d.text("Importa un clip autorizado desde la SD.", 22, 117, 13, soft);
-            }
-            d.text(t.title, 16, 181, 13, paper, 263);
-            d.text(status(s.status), 288, 184, 10, accent);
         } else {
             img.fit(15, 38, 52, 52);
             d.text(t.title, 76, 39, 22, paper, 304);
@@ -440,106 +519,101 @@ struct App {
         auto &img = d.art(i, info, paths);
         C2D_DrawRectangle(0, 0, 0, 320, 240, ink(mix(ground, second, .29f)),
                           ink(mix(ground, theme, .65f)), ink(ground), ink(ground));
-        d.text(choosing ? "Modo visual" : tabs[tab], 10, 1, 21);
-        round(225, 5, 88, 22, 10, ground);
-        d.text(modes[mode], 232, 8, 11, paper, 65);
-        line(300, 14, 303, 17, accent);
-        line(303, 17, 306, 14, accent);
-        if (choosing) {
-            for (int j = 0; j < 4; ++j) {
-                round(8, 39 + j * 25, 304, 24, 7, j == mode ? mix(surface, accent, .24f) : surface);
-                d.text(modes[j], 19, 41 + j * 25, 13);
-            }
-            d.text("Volumen  -", 22, 143, 12, accent);
-            d.text(std::to_string((int)roundf(s.volume * 100)) + " %", 135, 143, 12);
-            d.text("Volumen  +", 225, 143, 12, accent);
-        } else if (typing) {
-            d.text(query.empty() ? "Escribe para buscar" : query, 12, 28, 12, accent, 294);
-            const char *keys[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
-            for (int r = 0; r < 3; ++r)
-                for (int n = 0; keys[r][n]; ++n) {
-                    round(5 + n * 31, 51 + r * 27, 28, 24, 5, surface);
-                    d.text(std::string(1, keys[r][n]), 14 + n * 31, 53 + r * 27, 14);
-                }
-            d.text("Borrar", 20, 137, 13, accent);
-            d.text("Espacio", 128, 137, 13);
-            d.text("Listo", 252, 137, 13, accent);
-        } else if (tab == 3) {
-            d.text("Apagar", 11, 38, 12, buddies.selected < 0 ? accent : soft);
-            d.text(shuffle ? "Aleatorio ON" : "Aleatorio", 102, 38, 12, shuffle ? accent : soft);
-            d.text("Más   >", 246, 38, 12, accent);
-            for (int j = 0; j < 3 && buddyFirst + j < (int)buddies.list.size(); ++j) {
-                int b = buddyFirst + j;
-                auto &item = buddies.list[b];
-                round(7, 65 + 31 * j, 306, 28, 7, surface);
-                icon(3, 23, 79 + 31 * j, b == buddies.selected ? accent : soft);
-                d.text(item.title, 39, 69 + 31 * j, 13, paper, 185);
-                d.text(item.available ? (b == buddies.selected ? "Activo" : "Local") : "Por importar",
-                       229, 71 + 31 * j, 10, item.available ? accent : soft);
-            }
-        } else if (tab == 0) {
-            d.text("De tu biblioteca", 10, 28, 11, accent);
-            for (int n = 0; n < 2; ++n) {
-                int track = homePicks[n];
-                if (track < 0)
-                    break;
-                int x = 10 + 157 * n;
-                d.art(track, info, paths).fit(x, 48, 48, 48);
-                d.text(info[track].title, x + 54, 50, 13, paper, 89);
-                d.text(info[track].artist, x + 54, 73, 10, soft, 89);
-            }
-            if (paths.empty())
-                d.text("Agrega MP3 en /Music", 10, 62, 13);
-            round(8, 124, 147, 34, 8, surface);
-            icon(6, 24, 141, accent);
-            d.text("Favoritas", 38, 130, 14);
-            round(164, 124, 148, 34, 8, surface);
-            icon(3, 181, 141, accent);
-            d.text("Music Buddies", 195, 131, 13);
+        if (page != Page::None) {
+            panelDraw();
         } else {
-            if (tab == 1) {
-                round(8, 34, 304, 25, 10, surface);
-                icon(1, 22, 47, soft);
-                d.text(query.empty() ? "Buscar canción, artista o álbum" : query, 37, 37, 12, soft, 264);
-            } else
-                for (int j = 0; j < 3; ++j) {
-                    round(7 + j * 104, 34, 98, 23, 10,
-                          j == filter ? mix(surface, accent, .28f) : surface);
-                    std::string title = filters[j];
-                    if (j == 2 && filter == 2 && !artists.empty())
-                        title = artists[artistIndex].empty() ? "Sin artista" : artists[artistIndex];
-                    d.text(title, 16 + j * 104, 37, 11, j == filter ? paper : soft, 84);
-                }
-            for (int j = 0; j < 3 && first + j < (int)rows.size(); ++j) {
-                int idx = rows[first + j];
-                int y = 63 + j * 31;
-                if (first + j == cursor)
-                    rect(5, y + 3, 2, 22, accent);
-                rect(43, y + 29, 264, 1, mix(ground, theme, .38f));
-                auto &thumb=d.art(idx,info,paths);
-                int side=std::min(thumb.width,thumb.height);
-                thumb.draw((thumb.width-side)/2,(thumb.height-side)/2,side,side,11,y+2,25,25);
-                d.text(info[idx].title, 44, y, 13, paper, 228);
-                d.text(info[idx].artist.empty() ? "Música local" : info[idx].artist, 44, y + 16, 9, soft,
-                       225);
-                if (i == idx)
-                    for (int bar = 0; bar < 3; ++bar) {
-                        int height = 4 + bar * 3;
-                        rect(286 + bar * 3, y + 19 - height, 2, height, accent);
+            d.text(tabName(tab), 10, 1, 21);
+            round(225, 5, 88, 22, 10, ground);
+            d.text(modeName(mode), 232, 8, 11, paper, 65);
+            line(300, 14, 303, 17, accent);
+            line(303, 17, 306, 14, accent);
+            if (typing) {
+                d.text(query.empty() ? tr("Escribe para buscar", "Type to search") : query, 12, 28, 12,
+                       accent, 294);
+                const char *keys[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+                for (int r = 0; r < 3; ++r)
+                    for (int n = 0; keys[r][n]; ++n) {
+                        round(5 + n * 31, 51 + r * 27, 28, 24, 5, surface);
+                        d.text(std::string(1, keys[r][n]), 14 + n * 31, 53 + r * 27, 14);
                     }
-            }
-            if (rows.empty())
-                d.text("Sin canciones en esta vista", 13, 90, 13, soft);
-            if (rows.size() > 3) {
-                d.text("< Anterior", 12, 155, 9, accent);
-                d.text("Siguiente >", 247, 155, 9, accent);
+                d.text(tr("Borrar", "Delete"), 20, 137, 13, accent);
+                d.text(tr("Espacio", "Space"), 128, 137, 13);
+                d.text(tr("Listo", "Done"), 252, 137, 13, accent);
+            } else if (tab == 0) {
+                d.text(tr("De tu biblioteca", "From your library"), 10, 28, 11, accent);
+                for (int n = 0; n < 2; ++n) {
+                    int track = homePicks[n];
+                    if (track < 0)
+                        break;
+                    int x = 10 + 157 * n;
+                    d.art(track, info, paths).fit(x, 48, 48, 48);
+                    d.text(info[track].title, x + 54, 50, 13, paper, 89);
+                    d.text(info[track].artist, x + 54, 73, 10, soft, 89);
+                }
+                if (paths.empty())
+                    d.text(tr("Agrega MP3 en /Music", "Put MP3s in /Music"), 10, 62, 13);
+                round(8, 124, 147, 34, 8, surface);
+                icon(6, 24, 141, accent);
+                d.text(tr("Favoritas", "Favorites"), 38, 130, 14);
+                round(164, 124, 148, 34, 8, surface);
+                icon(3, 181, 141, accent);
+                d.text(tr("Ajustes", "Settings"), 195, 131, 13);
+            } else {
+                if (tab == 1) {
+                    round(8, 34, 304, 25, 10, surface);
+                    icon(1, 22, 47, soft);
+                    d.text(query.empty()
+                               ? tr("Buscar canción, artista o álbum", "Search song, artist or album")
+                               : query,
+                           37, 37, 12, soft, 264);
+                } else
+                    for (int j = 0; j < 3; ++j) {
+                        round(7 + j * 104, 34, 98, 23, 10,
+                              j == filter ? mix(surface, accent, .28f) : surface);
+                        const char *orderEs[] = {"Ruta", "Título", "Artista", "Álbum"};
+                        const char *orderEn[] = {"Path", "Title", "Artist", "Album"};
+                        std::string title =
+                            j == 0 ? (filter >= 2 && filter <= 4 ? group : tr("Colección", "Collection"))
+                            : j == 1 ? (english ? orderEn[sort] : orderEs[sort])
+                                     : tr("Listas", "Playlists");
+                        d.text(title, 16 + j * 104, 37, 11, j == filter ? paper : soft, 84);
+                    }
+                for (int j = 0; j < 3 && first + j < (int)rows.size(); ++j) {
+                    int idx = rows[first + j];
+                    int y = 63 + j * 31;
+                    if (first + j == cursor)
+                        rect(5, y + 3, 2, 22, accent);
+                    rect(43, y + 29, 264, 1, mix(ground, theme, .38f));
+                    auto &thumb = d.art(idx, info, paths);
+                    int side = std::min(thumb.width, thumb.height);
+                    thumb.draw((thumb.width - side) / 2, (thumb.height - side) / 2, side, side, 11,
+                               y + 2, 25, 25);
+                    d.text(info[idx].title, 44, y, 13, paper, 228);
+                    d.text(info[idx].artist.empty() ? tr("Música local", "Local music")
+                                                    : info[idx].artist,
+                           44, y + 16, 9, soft, 225);
+                    if (i == idx)
+                        for (int bar = 0; bar < 3; ++bar) {
+                            int height = 4 + bar * 3;
+                            rect(286 + bar * 3, y + 19 - height, 2, height, accent);
+                        }
+                }
+                if (rows.empty())
+                    d.text(tr("Sin canciones en esta vista", "No songs in this view"), 13, 90, 13, soft);
+                if (rows.size() > 3) {
+                    d.text(tr("< Anterior", "< Previous"), 12, 155, 9, accent);
+                    d.text(tr("Siguiente >", "Next >"), 247, 155, 9, accent);
+                }
             }
         }
         round(5, 169, 310, 36, 8, mix(surface, accent, .22f));
         img.fit(9, 173, 28, 28);
-        d.text(i >= 0 ? info[i].title : "Sin reproducción", 44, 170, 13, paper, 168);
-        d.text(i >= 0 && !info[i].artist.empty() ? info[i].artist : status(s.status), 44, 188, 10, soft,
-               166);
+        d.text(i >= 0 ? info[i].title : tr("Sin reproducción", "Nothing playing"), 44, 170, 13, paper,
+               168);
+        d.text(i >= 0 && s.status != Status::Invalid && !info[i].artist.empty()
+                   ? info[i].artist
+                   : status(s.status, english),
+               44, 188, 10, soft, 166);
         icon(6, 230, 187, i >= 0 && fav.count(paths[i]) ? accent : soft);
         disc(265, 187, 12, accent);
         icon(s.status == Status::Playing ? 5 : 4, 265, 187, ground);
@@ -552,7 +626,7 @@ struct App {
             if (j == tab)
                 round(j * 80 + 20, 211, 40, 15, 7, mix(ground, accent, .22f));
             icon(j, 40 + j * 80, 218, c);
-            d.text(tabs[j], 40 + j * 80 - std::string(tabs[j]).size() * 2.5f, 226, 10, c);
+            d.text(tabName(j), 40 + j * 80 - std::string(tabName(j)).size() * 2.5f, 226, 10, c);
         }
         if (osGetTime() < noticeUntil) {
             round(9, 133, 302, 29, 6, 0x382841);
@@ -560,6 +634,7 @@ struct App {
         }
     }
 };
+#include "screens/panels.inc"
 } // namespace
 int main() {
     gfxInitDefault();
@@ -571,31 +646,40 @@ int main() {
     C2D_Prepare();
     auto *top = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
     auto *bot = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
-    {
-        App app;
+    bool again = false;
+    do {
+        App app(again);
+        again = false;
         struct stat flag{};
         bool measure = stat((config + "measure.flag").c_str(), &flag) == 0;
-        u64 sampled = 0;
+        u64 sampled = osGetTime();
+        unsigned frames = 0;
         while (aptMainLoop()) {
             hidScanInput();
             u32 keys = hidKeysDown();
             if (keys & KEY_START)
                 break;
-            C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
             app.s = app.player.state();
             app.input(keys);
-            if (app.shuffle && app.previousTrack != app.s.track && app.s.track >= 0)
-                app.buddies.randomize();
-            if (app.previousTrack != app.s.track) app.updateHome(app.s.track);
-            app.previousTrack = app.s.track;
+            app.tick();
+            if (app.rescan) {
+                again = true;
+                break;
+            }
+            C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+            ++frames;
             if (measure && osGetTime() - sampled >= 10000) {
-                sampled = osGetTime();
+                auto now = osGetTime();
+                float fps = 1000.f * frames / (now - sampled);
+                sampled = now;
+                frames = 0;
                 FILE *f = fopen((config + "session.csv").c_str(), "a");
                 if (f) {
-                    fprintf(f, "%llu,%d,%d,%d,%.2f,%u,%u,%d,%u\n", (unsigned long long)sampled,
-                            app.s.track, app.mode, app.buddies.selected, app.s.seconds,
+                    fprintf(f, "%llu,%d,%d,%d,%.2f,%u,%u,%d,%u,%.2f,%.3f,%.3f,%u\n",
+                            (unsigned long long)sampled, app.s.track, app.mode, -1, app.s.seconds,
                             app.s.drainedQueues, (unsigned)linearSpaceFree(), mallinfo().uordblks,
-                            (unsigned)app.s.status);
+                            (unsigned)app.s.status, fps, C3D_GetProcessingTime(), C3D_GetDrawingTime(),
+                            app.s.decodeMicros);
                     fclose(f);
                 }
             }
@@ -606,9 +690,12 @@ int main() {
             C2D_SceneBegin(bot);
             app.lowerScreen();
             C3D_FrameEnd(0);
+            if (app.economy)
+                gspWaitForVBlank();
         }
+        app.saveSession();
         C3D_FrameSync();
-    }
+    } while (again);
     C2D_Fini();
     C3D_Fini();
     romfsExit();

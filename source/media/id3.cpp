@@ -85,14 +85,18 @@ Track readTags(const std::string &path) {
                 break;
             long start = ftell(f);
             std::string id((char *)h, 4);
-            if (!h[9] && (id == "TIT2" || id == "TPE1" || id == "TALB" || id == "APIC")) {
+            if (!h[9] &&
+                (id == "TIT2" || id == "TPE1" || id == "TALB" || id == "TCON" || id == "APIC")) {
                 std::vector<Byte> buf(std::min(len, 2048u));
                 if (fread(buf.data(), 1, buf.size(), f) != buf.size())
                     break;
                 if (id != "APIC") {
                     auto text = decode(buf.data(), buf.size());
                     if (!text.empty())
-                        (id == "TIT2" ? t.title : id == "TPE1" ? t.artist : t.album) = text;
+                        (id == "TIT2"   ? t.title
+                         : id == "TPE1" ? t.artist
+                         : id == "TCON" ? t.genre
+                                        : t.album) = text;
                 } else if (buf.size() > 4 && len <= (2u << 20)) {
                     size_t i = 1;
                     while (i < buf.size() && buf[i])

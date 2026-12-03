@@ -21,9 +21,13 @@ static void tri(float x, float y, float xx, float yy, float xxx, float yyy, unsi
     C2D_DrawTriangle(x, y, v, xx, yy, v, xxx, yyy, v, 0);
 }
 static void arc(float x, float y, float r, float from, float span, int count, unsigned c) {
+    float dx = r * cosf(from), dy = r * sinf(from);
+    const float cs = cosf(span / count), sn = sinf(span / count);
     for (int i = 0; i < count; ++i) {
-        float a = from + span * i / count, b = from + span * (i + 1) / count;
-        tri(x, y, x + r * cosf(a), y + r * sinf(a), x + r * cosf(b), y + r * sinf(b), c);
+        float nx = dx * cs - dy * sn, ny = dx * sn + dy * cs;
+        tri(x, y, x + dx, y + dy, x + nx, y + ny, c);
+        dx = nx;
+        dy = ny;
     }
 }
 void disc(float x, float y, float r, unsigned c) { arc(x, y, r, 0, 6.283185f, r > 40 ? 64 : 20, c); }
@@ -56,11 +60,11 @@ void icon(int id, float x, float y, unsigned c) {
             rect(x - 6 + i * 4, y - 5, 2, 11, c);
         break;
     case 3:
-        tri(x - 6, y - 6, x - 1, y - 3, x - 5, y + 2, c);
-        tri(x + 6, y - 6, x + 1, y - 3, x + 5, y + 2, c);
-        round(x - 6, y - 2, 12, 8, 3, c);
-        rect(x - 3, y, 1, 2, bg);
-        rect(x + 2, y, 1, 2, bg);
+        for (int i = 0; i < 3; ++i) {
+            float yy = y - 4 + 4 * i;
+            line(x - 6, yy, x + 6, yy, c, 1);
+            disc(x + (i == 1 ? 3 : -2), yy, 2, c);
+        }
         break;
     case 4:
         tri(x - 3, y - 6, x + 6, y, x - 3, y + 6, c);
