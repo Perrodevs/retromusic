@@ -10,7 +10,7 @@ El 3DSX extraído del ZIP reprodujo 6 canciones personales en Azahar Old 3DS dur
 
 ## Código, arquitectura y dependencias
 
-Punto de partida `cfa7e7d`. El ejecutable corresponde a `61b9fb5` y el ZIP con sus manifiestos a `24ae8ee`. El commit que añade este informe se puede consultar con `git log -1 -- docs/beta/FINAL_QA.md`. Las capturas de la biblioteca personal y el HTML de revisión se guardaron fuera de Git.
+Punto de partida `ea7fd57`. El ejecutable corresponde a `4c642d7` y el ZIP con sus manifiestos a `889f5f0`. El commit que añade este informe se puede consultar con `git log -1 -- docs/beta/FINAL_QA.md`. Las capturas de la biblioteca personal y el HTML de revisión se guardaron fuera de Git.
 
 | Área | Responsabilidad y límites revisados |
 |---|---|
