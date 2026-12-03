@@ -13,7 +13,7 @@ void disc(float x, float y, float r, unsigned color);
 void round(float x, float y, float w, float h, float r, unsigned color);
 void icon(int id, float x, float y, unsigned c);
 class Design {
-    Texture font, sleeve;
+    Texture font, missing;
     unsigned char spacing[224]{};
     struct Cover {
         int track = -1;

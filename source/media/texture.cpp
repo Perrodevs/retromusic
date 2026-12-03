@@ -74,9 +74,19 @@ bool Texture::load(const std::string &path, long offset, unsigned bytes, int lim
             if (x < dw && y < dh && p[3] > 127)
                 hist[(p[0] >> 5) * 64 + (p[1] >> 5) * 8 + (p[2] >> 5)]++;
         }
-    unsigned n = std::max_element(hist.begin(), hist.end()) - hist.begin();
-    auto light = [](unsigned channel) { return 141 + channel * 15; };
-    dominant = (light(n >> 6) << 16) | (light((n >> 3) & 7) << 8) | light(n & 7);
+    // Give visible chromatic clusters a chance against black borders and white lettering.
+    int bestScore = -1;
+    for (unsigned bin = 0; bin < hist.size(); ++bin) {
+        if (!hist[bin])
+            continue;
+        int red = (bin >> 6) * 32 + 16, green = ((bin >> 3) & 7) * 32 + 16, blue = (bin & 7) * 32 + 16;
+        int high = std::max({red,green,blue}), chroma = high - std::min({red,green,blue});
+        int score = hist[bin] * (32 + chroma) * (high < 55 ? 1 : 4);
+        if (score > bestScore) {
+            bestScore = score;
+            dominant = (red << 16) | (green << 8) | blue;
+        }
+    }
     C3D_TexFlush(&tex);
     stbi_image_free(pixels);
     return true;

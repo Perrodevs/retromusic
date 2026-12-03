@@ -61,7 +61,9 @@ struct App {
     u64 transition = 0, noticeUntil = 0, last = osGetTime();
     float angle = 0, speed = 0;
     Playback s;
-    unsigned accent = lav;
+    unsigned accent = lav, theme = lav, startColor = lav, targetColor = lav;
+    u64 colorStart = 0;
+    unsigned surface = card, ground = bg;
     App() {
         mkdir("sdmc:/3ds", 0777);
         mkdir(config.c_str(), 0777);
@@ -309,15 +311,25 @@ struct App {
         Track empty{"Elige una pista", "Biblioteca SD", "", 0, 0};
         auto &t = i < 0 ? empty : info[i];
         auto &img = d.art(i, info, paths);
-        accent = img.dominant;
-        unsigned glow = mix(bg, accent, .23f);
-        C2D_DrawRectangle(0, 0, 0, 400, 240, ink(glow), ink(bg), ink(bg), ink(mix(bg, accent, .08f)));
+        if (targetColor != img.dominant) {
+            startColor = theme;
+            targetColor = img.dominant;
+            colorStart = now;
+        }
+        float f = std::min(1.f, (now - colorStart) / 650.f);
+        theme = mix(startColor, targetColor, f*f*(3-2*f));
+        accent = mix(theme, 0xffffff, .50f);
+        surface = mix(card, theme, .19f);
+        ground = mix(bg, theme, .08f);
+        unsigned glow = mix(ground, theme, .48f);
+        C2D_DrawRectangle(0, 0, 0, 400, 240, ink(glow), ink(ground), ink(mix(ground, theme, .17f)), ink(ground));
         d.text("RetroMusic", 16, 6, 16, paper);
         d.text("MIDNIGHT  /  " + std::string(modes[mode]), 244, 12, 10, accent);
         if (mode == 0 || mode == 2) {
             if (mode == 0) {
-                round(13, 41, 151, 151, 9, card);
-                img.fit(16, 44, 145, 145);
+                round(8, 31, 167, 167, 8, surface);
+                if (img.valid) img.fit(11, 34, 161, 161);
+                else d.text("Sin carátula", 37, 102, 16, soft);
             } else {
                 float elapsed = std::min<u64>(100, now - last) / 1000.f;
                 speed += (float(s.status == Status::Playing) - speed) * std::min(1.f, elapsed * 5);
@@ -328,7 +340,7 @@ struct App {
                     disc(91, 116, r - 1, 0x23232c);
                 }
                 disc(91, 116, 28, accent);
-                img.fit(72, 97, 38, 38);
+                img.fit(69, 94, 44, 44);
                 disc(91, 116, 3, bg);
                 line(91 + cosf(angle) * 33, 116 + sinf(angle) * 33, 91 + cosf(angle) * 69,
                      116 + sinf(angle) * 69, 0x777182, 2);
@@ -348,8 +360,9 @@ struct App {
             d.text(t.title, 16, 181, 13, paper, 263);
             d.text(status(s.status), 288, 184, 10, accent);
         } else {
-            d.text(t.title, 16, 39, 22, paper, 368);
-            d.text(t.artist, 16, 70, 12, soft);
+            img.fit(15, 38, 52, 52);
+            d.text(t.title, 76, 39, 22, paper, 304);
+            d.text(t.artist, 76, 70, 12, soft, 300);
             waves(18, 141, 368, 88);
         }
         last = now;
@@ -363,12 +376,13 @@ struct App {
     void lowerScreen() {
         int i = s.track;
         auto &img = d.art(i, info, paths);
+        C2D_DrawRectangle(0,0,0,320,240,ink(mix(ground,theme,.28f)),ink(surface),ink(ground),ink(ground));
         d.text(choosing ? "Modo visual" : tabs[tab], 10, 1, 21);
-        round(247, 5, 64, 22, 11, card);
+        round(247, 5, 64, 22, 11, surface);
         d.text("Vista  +", 257, 7, 11, accent);
         if (choosing) {
             for (int j = 0; j < 4; ++j) {
-                round(8, 39 + j * 25, 304, 24, 7, j == mode ? mix(card, accent, .24f) : card);
+                round(8, 39 + j * 25, 304, 24, 7, j == mode ? mix(surface, accent, .24f) : surface);
                 d.text(modes[j], 19, 41 + j * 25, 13);
             }
             d.text("Volumen  -", 22, 143, 12, accent);
@@ -379,7 +393,7 @@ struct App {
             const char *keys[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
             for (int r = 0; r < 3; ++r)
                 for (int n = 0; keys[r][n]; ++n) {
-                    round(5 + n * 31, 51 + r * 27, 28, 24, 5, card);
+                    round(5 + n * 31, 51 + r * 27, 28, 24, 5, surface);
                     d.text(std::string(1, keys[r][n]), 14 + n * 31, 53 + r * 27, 14);
                 }
             d.text("Borrar", 20, 137, 13, accent);
@@ -392,7 +406,7 @@ struct App {
             for (int j = 0; j < 3 && buddyFirst + j < (int)buddies.list.size(); ++j) {
                 int b = buddyFirst + j;
                 auto &item = buddies.list[b];
-                round(7, 65 + 31 * j, 306, 28, 7, card);
+                round(7, 65 + 31 * j, 306, 28, 7, surface);
                 icon(3, 23, 79 + 31 * j, b == buddies.selected ? accent : soft);
                 d.text(item.title, 39, 69 + 31 * j, 13, paper, 185);
                 d.text(item.available ? (b == buddies.selected ? "Activo" : "Local") : "Por importar",
@@ -400,26 +414,26 @@ struct App {
             }
         } else if (tab == 0) {
             int home = i >= 0 ? i : paths.empty() ? -1 : 0;
-            round(8, 36, 304, 78, 10, mix(card, accent, .17f));
+            round(8, 36, 304, 78, 10, mix(surface, accent, .17f));
             auto &a = d.art(home, info, paths);
             a.fit(13, 42, 65, 65);
             d.text(i >= 0 ? "EN ESCUCHA" : "DESDE TU SD", 91, 43, 9, accent);
             d.text(home >= 0 ? info[home].title : "Biblioteca vacía", 90, 61, 17, paper, 207);
             d.text(home >= 0 ? info[home].artist : "Agrega MP3 en /Music", 91, 88, 12, soft, 204);
-            round(8, 124, 147, 34, 8, card);
+            round(8, 124, 147, 34, 8, surface);
             icon(6, 24, 141, accent);
             d.text("Favoritas", 38, 130, 14);
-            round(164, 124, 148, 34, 8, card);
+            round(164, 124, 148, 34, 8, surface);
             icon(3, 181, 141, accent);
             d.text("Music Buddies", 195, 131, 13);
         } else {
             if (tab == 1) {
-                round(8, 34, 304, 25, 10, card);
+                round(8, 34, 304, 25, 10, surface);
                 icon(1, 22, 47, soft);
                 d.text(query.empty() ? "Buscar canción, artista o álbum" : query, 37, 37, 12, soft, 264);
             } else
                 for (int j = 0; j < 3; ++j) {
-                    round(7 + j * 104, 34, 98, 23, 10, j == filter ? mix(card, accent, .28f) : card);
+                    round(7 + j * 104, 34, 98, 23, 10, j == filter ? mix(surface, accent, .28f) : surface);
                     std::string title = filters[j];
                     if (j == 2 && filter == 2 && !artists.empty())
                         title = artists[artistIndex].empty() ? "Sin artista" : artists[artistIndex];
@@ -428,7 +442,7 @@ struct App {
             for (int j = 0; j < 3 && first + j < (int)rows.size(); ++j) {
                 int idx = rows[first + j];
                 int y = 63 + j * 31;
-                round(7, y, 306, 29, 6, first + j == cursor ? mix(card, accent, .12f) : card);
+                round(7, y, 306, 29, 6, first + j == cursor ? mix(surface, accent, .12f) : surface);
                 d.art(idx, info, paths).fit(11, y + 2, 25, 25);
                 d.text(info[idx].title, 44, y, 13, paper, 228);
                 d.text(info[idx].artist.empty() ? "Música local" : info[idx].artist, 44, y + 16, 9, soft,
@@ -443,15 +457,16 @@ struct App {
                 d.text("Siguiente >", 247, 155, 9, accent);
             }
         }
-        round(5, 169, 310, 36, 8, mix(card, accent, .22f));
+        round(5, 169, 310, 36, 8, mix(surface, accent, .22f));
         img.fit(9, 173, 28, 28);
         d.text(i >= 0 ? info[i].title : "Sin reproducción", 44, 170, 13, paper, 168);
         d.text(i >= 0 && !info[i].artist.empty() ? info[i].artist : status(s.status), 44, 188, 10, soft,
                166);
         icon(6, 230, 187, i >= 0 && fav.count(paths[i]) ? accent : soft);
-        icon(s.status == Status::Playing ? 5 : 4, 265, 187, paper);
-        icon(7, 298, 187, paper);
-        rect(0, 208, 320, 32, 0x10101a);
+        disc(265,187,12,accent);
+        icon(s.status == Status::Playing ? 5 : 4, 265, 187, ground);
+        icon(7, 298, 187, accent);
+        rect(0, 208, 320, 32, ground);
         for (int j = 0; j < 4; ++j) {
             unsigned c = j == tab ? accent : soft;
             if (j == tab)

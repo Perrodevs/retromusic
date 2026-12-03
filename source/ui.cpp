@@ -82,8 +82,6 @@ void icon(int id, float x, float y, unsigned c) {
 }
 Design::Design() {
     font.load("romfs:/type.png");
-    sleeve.load("romfs:/sleeve.png");
-    sleeve.dominant = lav;
     FILE *f = fopen("romfs:/type.metrics", "rb");
     if (f) {
         fread(spacing, 1, sizeof spacing, f);
@@ -113,14 +111,14 @@ void Design::text(const std::string &s, float x, float y, float size, unsigned c
     }
 }
 Texture &Design::art(int i, const std::vector<Track> &info, const std::vector<std::string> &paths) {
-    if (i < 0 || !info[i].bytes)
-        return sleeve;
+    if (i < 0)
+        return missing;
     ++tick;
     Cover *slot = &cache[0];
     for (auto &e : cache) {
         if (e.track == i) {
             e.used = tick;
-            return e.image.valid ? e.image : sleeve;
+            return e.image.valid ? e.image : missing;
         }
         if (e.used < slot->used)
             slot = &e;
@@ -128,7 +126,15 @@ Texture &Design::art(int i, const std::vector<Track> &info, const std::vector<st
     slot->image.clear();
     slot->track = i;
     slot->used = tick;
-    slot->image.load(paths[i], info[i].picture, info[i].bytes, 128);
-    return slot->image.valid ? slot->image : sleeve;
+    const Track &tag = info[i];
+    const std::string &path = paths[i];
+    if (tag.bytes && slot->image.load(path, tag.picture, tag.bytes, 192))
+        return slot->image;
+    const std::string base = path.substr(0, path.find_last_of('.'));
+    for (const char *ext : {".jpg", ".png", ".jpeg"}) {
+        if (slot->image.load(base + ext, 0, 0, 192))
+            return slot->image;
+    }
+    return missing;
 }
 } // namespace ui
