@@ -1,156 +1,208 @@
 #include "audio/player.hpp"
 #include "library/library.hpp"
-#include <citro2d.h>
+#include "media/buddies.hpp"
+#include "ui.hpp"
 #include <algorithm>
-#include <cstdio>
 #include <cmath>
+#include <cctype>
+#include <fstream>
+#include <set>
+#include <sys/stat.h>
 
+using namespace ui;
 namespace {
-u32 rgb(unsigned hex) { return C2D_Color32(hex >> 16, hex >> 8, hex, 255); }
-const u32 bg = rgb(0x080a10), panel = rgb(0x131827), accent = rgb(0xb7a6ef),
-          white = rgb(0xf4f5ff), muted = rgb(0x929db6), dusk = rgb(0x302a45);
-C2D_TextBuf buffer;
-void rect(float x, float y, float w, float h, u32 color) {
-    C2D_DrawRectSolid(x,y,0,w,h,color);
+const char* tabs[]={"Inicio","Buscar","Biblioteca","Buddy"};
+const char* modes[]={"Álbum","Buddy","Vinilo","Visualizador"};
+const char* filters[]={"Todas","Favoritas","Artistas"};
+const std::string config="sdmc:/3ds/RetroMusic/";
+std::string timecode(float s){char b[20];int n=std::max(0,(int)s);snprintf(b,sizeof b,"%d:%02d",n/60,n%60);return b;}
+std::string lower(std::string s){for(auto& c:s)c=std::tolower((unsigned char)c);return s;}
+std::string status(Status s){
+    switch(s){case Status::Playing:return "Reproduciendo";case Status::Paused:return "En pausa";case Status::Ended:return "Fin de la cola";case Status::NoDSP:return "Revisa tu DSP";case Status::Invalid:return "MP3 ilegible";case Status::NoMemory:return "Memoria insuficiente";default:return "Listo";}
 }
-void label(const std::string& value,float x,float y,float scale,u32 color,float width=380) {
-    C2D_Text t;
-    std::string line = value;
-    C2D_TextParse(&t,buffer,line.c_str());
-    float pixels = t.width * scale;
-    if (pixels > width) {
-        size_t end = std::max<size_t>(1, line.size() * width / pixels);
-        do {
-            while (end > 0 && (static_cast<unsigned char>(line[end]) & 0xc0) == 0x80) --end;
-            auto shortened = line.substr(0,end) + "...";
-            C2D_TextParse(&t,buffer,shortened.c_str());
-            if (t.width * scale <= width || !end) break;
-            --end;
-        } while (true);
+struct App {
+    std::vector<std::string> paths=scanMusic("sdmc:/Music");
+    std::vector<Track> info;
+    Player player{paths};
+    Design d;
+    Buddies buddies;
+    std::set<std::string> fav;
+    std::vector<int> rows;
+    int tab=0,mode=0,filter=0,cursor=0,first=0,buddyFirst=0,previousTrack=-1;
+    bool choosing=false,typing=false,shuffle=false;
+    std::string query,notice;
+    u64 transition=0,noticeUntil=0,last=osGetTime();
+    float angle=0,speed=0;
+    Playback s;
+    unsigned accent=lav;
+    App(){
+        mkdir("sdmc:/3ds",0777);mkdir(config.c_str(),0777);
+        for(auto& p:paths)info.push_back(readTags(p));
+        std::ifstream f(config+"favorites.txt");std::string p;while(std::getline(f,p))fav.insert(p);
+        srand(osGetTime());refresh();
     }
-    C2D_DrawText(&t,C2D_WithColor,x,y,0,scale,scale,color);
-}
-std::string clockText(float value) {
-    int seconds = std::max(0,(int)value);
-    char out[24];
-    snprintf(out,sizeof out,"%d:%02d",seconds/60,seconds%60);
-    return out;
-}
-const char* statusName(Status s) {
-    switch(s) {
-    case Status::Ready: return "Listo";
-    case Status::Playing: return "Reproduciendo";
-    case Status::Paused: return "En pausa";
-    case Status::Ended: return "Fin de la cola";
-    case Status::Invalid: return "MP3 ilegible";
-    case Status::NoDSP: return "Revisa tu DSP";
-    case Status::NoMemory: return "Audio no disponible";
+    void message(std::string msg){notice=msg;noticeUntil=osGetTime()+1800;}
+    void favorite(){
+        if(s.track<0)return;
+        auto key=paths[s.track];if(fav.count(key))fav.erase(key);else fav.insert(key);
+        std::string tmp=config+"favorites.tmp";std::ofstream out(tmp);for(auto& p:fav)out<<p<<'\n';out.close();
+        if(!out||rename(tmp.c_str(),(config+"favorites.txt").c_str()))message("No se pudo guardar");
+        refresh();
     }
-    return "";
-}
-void cover(float x,float y,float size) {
-    float k=size/128;
-    C2D_DrawRectangle(x,y,0,size,size,rgb(0x242037),rgb(0x242037),rgb(0x82739b),rgb(0x82739b));
-    C2D_DrawCircleSolid(x+76*k,y+54*k,0,31*k,rgb(0xe6d3be));
-    for (int i=0;i<7;++i) rect(x+(12+i*17)*k,y+(8+(i*13)%31)*k,k,k,white);
-    C2D_DrawTriangle(x,y+99*k,dusk,x+50*k,y+65*k,dusk,x+128*k,y+110*k,dusk,0);
-    C2D_DrawTriangle(x,y+110*k,panel,x+91*k,y+75*k,panel,x+128*k,y+110*k,panel,0);
-    rect(x,y+109*k,size,19*k,panel);
-}
-void top(const Playback& s,const std::string& name,bool large) {
-    label("RetroMusic",16,8,.53f,white);
-    label("MIDNIGHT",310,14,.32f,accent);
-    if (!large) {
-        cover(16,49,135);
-        label(statusName(s.status),171,56,.42f,accent);
-        label(name,171,82,.62f,white,212);
-        label("Biblioteca SD",171,115,.41f,muted);
-    } else label(name,16,49,.59f,white);
-    float x=large?16:171, y=large?130:160, step=large?11.5f:6.5f;
-    for(unsigned i=0;i<s.envelope.size();++i) {
-        float h=1+std::min(1.f,s.envelope[i]*3)*(large?88:34);
-        rect(x+i*step,y-h/2,step*.62f,h,accent);
+    void refresh(){
+        rows.clear();auto q=lower(query);
+        for(int i=0;i<(int)paths.size();++i){auto& t=info[i];
+            if(tab==2&&filter==1&&!fav.count(paths[i]))continue;
+            if(tab==1&&lower(t.title+" "+t.artist+" "+t.album).find(q)==std::string::npos)continue;
+            rows.push_back(i);}
+        if(tab==2&&filter==2)std::stable_sort(rows.begin(),rows.end(),[&](int a,int b){return info[a].artist<info[b].artist;});
+        cursor=std::clamp(cursor,0,std::max(0,(int)rows.size()-1));
+        first=cursor/3*3;
     }
-    float ratio=s.duration?std::clamp(s.seconds/s.duration,0.f,1.f):0;
-    rect(16,201,368,3,dusk);
-    rect(16,201,368*ratio,3,accent);
-    label(clockText(s.seconds),16,211,.38f,muted);
-    label(clockText(s.duration),347,211,.38f,muted);
-}
-}
-
-int main() {
-    gfxInitDefault();
-    if (!C3D_Init(C3D_DEFAULT_CMDBUF_SIZE)) { gfxExit(); return 1; }
-    if (!C2D_Init(C2D_DEFAULT_MAX_OBJECTS)) { C3D_Fini(); gfxExit(); return 1; }
-    C2D_Prepare();
-    auto* upper = C2D_CreateScreenTarget(GFX_TOP,GFX_LEFT);
-    auto* lower = C2D_CreateScreenTarget(GFX_BOTTOM,GFX_LEFT);
-    buffer=C2D_TextBufNew(8192);
-    if (upper && lower && buffer) {
-        auto tracks = scanMusic("sdmc:/Music");
-        Player player(tracks);
-        int selected=0;
-        bool large=false;
-        while (aptMainLoop()) {
-            hidScanInput();
-            u32 keys=hidKeysDown();
-            if (keys&KEY_START) break;
-            auto s=player.state();
-            int last=std::max(0,(int)tracks.size()-1);
-            if (keys&KEY_UP) selected=std::max(0,selected-1);
-            if (keys&KEY_DOWN) selected=std::min(last,selected+1);
-            if (keys&KEY_L) player.send(Action::Previous);
-            if (keys&KEY_R) player.send(Action::Next);
-            if (keys&KEY_LEFT) player.send(Action::Seek,-5);
-            if (keys&KEY_RIGHT) player.send(Action::Seek,5);
-            if (keys&KEY_X) large=!large;
-            if (keys&KEY_B) player.send(Action::Stop);
-            bool activate=keys&KEY_A;
-            int first=(selected/4)*4;
-            if (keys&KEY_TOUCH) {
-                touchPosition p; hidTouchRead(&p);
-                if (p.py>=45 && p.py<157) {
-                    int row=first+(p.py-45)/28;
-                    if (row<(int)tracks.size()) { selected=row; activate=true; }
-                } else if (p.py>=163 && p.py<205) player.send(Action::Toggle);
-                else if (p.py>=209) {
-                    if (p.px<80) selected=std::max(0,selected-4);
-                    else if(p.px<160) selected=std::min(last,selected+4);
-                    else player.send(Action::Volume,p.px<240?-10:10);
-                }
-            }
-            if (activate && !tracks.empty())
-                player.send(s.track==selected?Action::Toggle:Action::Play,selected);
-            std::string current=s.track>=0?trackTitle(tracks[s.track]):"Elige una pista";
-            C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
-            C2D_TextBufClear(buffer);
-            C2D_TargetClear(upper,bg);
-            C2D_SceneBegin(upper);
-            top(s,current,large);
-            C2D_TargetClear(lower,bg);
-            C2D_SceneBegin(lower);
-            label("Biblioteca",12,6,.66f,white);
-            label(std::to_string(tracks.size())+" MP3",239,15,.40f,muted);
-            if (tracks.empty()) label("Pon tus MP3 en /Music de la SD",12,70,.45f,muted);
-            for(int i=first;i<std::min((int)tracks.size(),first+4);++i) {
-                float y=45+28*(i-first);
-                if (selected==i) {rect(5,y,310,27,panel);rect(5,y+4,2,18,accent);}
-                label(std::to_string(i+1),13,y+4,.39f,muted);
-                label(trackTitle(tracks[i]),40,y+2,.49f,i==s.track?accent:white,260);
-            }
-            rect(6,163,308,42,dusk);
-            cover(10,168,32);
-            label(current,49,164,.44f,white,194);
-            label(statusName(s.status),49,183,.35f,accent);
-            label(s.status==Status::Playing?"II":">",280,167,.65f,white);
-            label("Pág. -",13,214,.4f,muted);label("Pág. +",91,214,.4f,muted);
-            label("Vol. -",171,214,.4f,muted);label("Vol. +",250,214,.4f,muted);
-            C3D_FrameEnd(0);
+    void openTab(int n){tab=n;cursor=first=0;typing=choosing=false;refresh();}
+    void setMode(int n){mode=n;choosing=false;transition=osGetTime();}
+    void play(int i){player.send(i==s.track?Action::Toggle:Action::Play,i);}
+    void choose(int i){
+        if(!buddies.select(i))message("Importa el archivo autorizado");
+        else {setMode(1);shuffle=false;}
+    }
+    void touch(int x,int y){
+        if(y>=208){openTab(std::min(3,x/80));return;}
+        if(y>=169){if(x>=281)player.send(Action::Next);else if(x>=248)player.send(Action::Toggle);else if(x>=215)favorite();else choosing=!choosing;return;}
+        if(choosing&&y>=140&&y<169){player.send(Action::Volume,x<160?-10:10);return;}
+        if(choosing){if(y>=39&&y<139)setMode(std::min(3,(y-39)/25));else choosing=false;return;}
+        if(x>=245&&y<33){choosing=true;typing=false;return;}
+        if(typing){
+            if(y<50){typing=false;return;}
+            const char* keys[]={"qwertyuiop","asdfghjkl","zxcvbnm"};
+            int row=(y-50)/27;
+            if(row<3){int col=(x-5)/31;if(col>=0&&col<(int)strlen(keys[row])&&query.size()<60)query+=keys[row][col];}
+            else if(x<100){if(!query.empty())query.pop_back();}else if(x<211){if(query.size()<60)query+=' ';}else typing=false;
+            cursor=0;refresh();return;
         }
+        if(tab==3){
+            if(y>=34&&y<62){if(x<95){choose(-1);}else if(x<205){shuffle=!shuffle;if(shuffle){buddies.randomize();setMode(1);}}else buddyFirst=(buddyFirst+3>=(int)buddies.list.size()?0:buddyFirst+3);return;}
+            if(y>=65&&y<158){int i=buddyFirst+(y-65)/31;if(i<(int)buddies.list.size())choose(i);}return;
+        }
+        if(tab==0){
+            if(y>=36&&y<110&&!paths.empty())play(s.track<0?0:s.track);
+            else if(y>=119){if(x<156){openTab(2);filter=1;refresh();}else openTab(3);}
+            return;
+        }
+        if(y>=34&&y<61){if(tab==1){typing=true;return;}filter=std::min(2,x/106);cursor=0;refresh();return;}
+        if(y>=63&&y<157){int pos=first+(y-63)/31;if(pos<(int)rows.size()){cursor=pos;play(rows[pos]);}}
+        if(y>=157&&rows.size()>3){cursor=x<160?std::max(0,first-3):std::min((int)rows.size()-1,first+3);first=cursor/3*3;}
     }
-    if (buffer) C2D_TextBufDelete(buffer);
-    C2D_Fini(); C3D_Fini(); gfxExit();
-    return 0;
+    void input(u32 k){
+        if(k&KEY_SELECT)openTab((tab+1)%4);
+        if(k&KEY_X)setMode((mode+1)%4);
+        if(k&KEY_L)player.send(Action::Previous);
+        if(k&KEY_R)player.send(Action::Next);
+        if(k&KEY_Y)favorite();
+        if(k&KEY_B){if(typing||choosing){typing=choosing=false;}else player.send(Action::Stop);}
+        if(k&KEY_LEFT)player.send(Action::Seek,-5);
+        if(k&KEY_RIGHT)player.send(Action::Seek,5);
+        if(k&KEY_UP){if(tab==3)buddyFirst=std::max(0,buddyFirst-1);else cursor=std::max(0,cursor-1);}
+        if(k&KEY_DOWN){if(tab==3)buddyFirst=std::min((int)buddies.list.size()-1,buddyFirst+1);else cursor=std::min(std::max(0,(int)rows.size()-1),cursor+1);}
+        first=cursor/3*3;
+        if(k&KEY_A){if(tab==3)choose(buddyFirst);else if(tab==0)player.send(Action::Toggle);else if(!rows.empty())play(rows[cursor]);}
+        if(k&KEY_TOUCH){touchPosition p;hidTouchRead(&p);touch(p.px,p.py);}
+    }
+    void waves(int x,int y,int w,int h){
+        for(int i=0;i<32;++i){float amp=2+std::min(1.f,s.envelope[i]*3)*h;
+            round(x+i*w/32.f,y-amp/2,w/32.f*.58f,amp,1,mix(accent,paper,i/70.f));}
+    }
+    void upper(){
+        auto now=osGetTime();int i=s.track;Track empty{"Elige una pista","Biblioteca SD","",0,0};auto& t=i<0?empty:info[i];
+        auto& img=d.art(i,info,paths);accent=img.dominant;
+        unsigned glow=mix(bg,accent,.23f);
+        C2D_DrawRectangle(0,0,0,400,240,ink(glow),ink(bg),ink(bg),ink(mix(bg,accent,.08f)));
+        d.text("RetroMusic",16,6,16,paper);d.text("MIDNIGHT  /  "+std::string(modes[mode]),244,12,10,accent);
+        if(mode==0||mode==2){
+            if(mode==0){round(13,41,151,151,9,card);img.fit(16,44,145,145);}
+            else {
+                float elapsed=std::min<u64>(100,now-last)/1000.f;
+                speed+=(float(s.status==Status::Playing)-speed)*std::min(1.f,elapsed*5);
+                angle=fmodf(angle+speed*elapsed,6.28318f);
+                disc(91,116,73,0x30303b);for(int r=69;r>=30;r-=5){disc(91,116,r,0x43424d);disc(91,116,r-1,0x23232c);}
+                disc(91,116,28,accent);img.fit(72,97,38,38);disc(91,116,3,bg);
+                line(91+cosf(angle)*33,116+sinf(angle)*33,91+cosf(angle)*69,116+sinf(angle)*69,0x777182,2);
+            }
+            d.text(status(s.status),180,53,10,accent);d.text(t.title,179,74,22,paper,209);
+            d.text(t.artist.empty()?"Artista desconocido":t.artist,180,108,14,paper,204);
+            d.text(t.album.empty()?"Música local":t.album,180,130,11,soft,203);waves(181,174,198,26);
+        }else if(mode==1){
+            if(buddies.selected>=0)buddies.draw(8,31,384,153);
+            else {d.text("Elige tu Music Buddy",21,84,22);d.text("Importa un clip autorizado desde la SD.",22,117,13,soft);}
+            d.text(t.title,16,181,13,paper,263);d.text(status(s.status),288,184,10,accent);
+        }else{d.text(t.title,16,39,22,paper,368);d.text(t.artist,16,70,12,soft);waves(18,141,368,88);}
+        last=now;
+        rect(16,205,368,3,card);rect(16,205,368*(s.duration?std::clamp(s.seconds/s.duration,0.f,1.f):0),3,accent);
+        d.text(timecode(s.seconds),16,214,11,soft);d.text(timecode(s.duration),353,214,11,soft);
+        if(now-transition<180)rect(0,32,400,171,bg,160*(180-(now-transition))/180);
+    }
+    void lowerScreen(){
+        int i=s.track;auto& img=d.art(i,info,paths);
+        d.text(choosing?"Modo visual":tabs[tab],10,1,21);round(247,5,64,22,11,card);d.text("Vista  +",257,7,11,accent);
+        if(choosing){for(int j=0;j<4;++j){round(8,39+j*25,304,24,7,j==mode?mix(card,accent,.24f):card);d.text(modes[j],19,41+j*25,13);}
+            d.text("Volumen  -",22,143,12,accent);d.text(std::to_string((int)roundf(s.volume*100))+" %",135,143,12);d.text("Volumen  +",225,143,12,accent);}
+        else if(typing){
+            d.text(query.empty()?"Escribe para buscar":query,12,28,12,accent,294);
+            const char* keys[]={"qwertyuiop","asdfghjkl","zxcvbnm"};
+            for(int r=0;r<3;++r)for(int n=0;keys[r][n];++n){round(5+n*31,51+r*27,28,24,5,card);d.text(std::string(1,keys[r][n]),14+n*31,53+r*27,14);}
+            d.text("Borrar",20,137,13,accent);d.text("Espacio",128,137,13);d.text("Listo",252,137,13,accent);
+        }else if(tab==3){
+            d.text("Apagar",11,38,12,buddies.selected<0?accent:soft);d.text(shuffle?"Aleatorio ON":"Aleatorio",102,38,12,shuffle?accent:soft);d.text("Más   >",246,38,12,accent);
+            for(int j=0;j<3&&buddyFirst+j<(int)buddies.list.size();++j){int b=buddyFirst+j;auto& item=buddies.list[b];
+                round(7,65+31*j,306,28,7,card);icon(3,23,79+31*j,b==buddies.selected?accent:soft);
+                d.text(item.title,39,69+31*j,13,paper,185);d.text(item.available?(b==buddies.selected?"Activo":"Local"):"Por importar",229,71+31*j,10,item.available?accent:soft);}
+        }else if(tab==0){
+            int home=i>=0?i:paths.empty()?-1:0;
+            round(8,36,304,78,10,mix(card,accent,.17f));auto& a=d.art(home,info,paths);a.fit(13,42,65,65);
+            d.text(i>=0?"EN ESCUCHA":"DESDE TU SD",91,43,9,accent);
+            d.text(home>=0?info[home].title:"Biblioteca vacía",90,61,17,paper,207);
+            d.text(home>=0?info[home].artist:"Agrega MP3 en /Music",91,88,12,soft,204);
+            round(8,124,147,34,8,card);icon(6,24,141,accent);d.text("Favoritas",38,130,14);
+            round(164,124,148,34,8,card);icon(3,181,141,accent);d.text("Music Buddies",195,131,13);
+        }else{
+            if(tab==1){round(8,34,304,25,10,card);icon(1,22,47,soft);d.text(query.empty()?"Buscar canción, artista o álbum":query,37,37,12,soft,264);}
+            else for(int j=0;j<3;++j){round(7+j*104,34,98,23,10,j==filter?mix(card,accent,.28f):card);d.text(filters[j],19+j*104,37,11,j==filter?paper:soft);}
+            for(int j=0;j<3&&first+j<(int)rows.size();++j){int idx=rows[first+j];int y=63+j*31;
+                round(7,y,306,29,6,first+j==cursor?mix(card,accent,.12f):card);
+                d.art(idx,info,paths).fit(11,y+2,25,25);
+                d.text(info[idx].title,44,y,13,paper,228);d.text(info[idx].artist.empty()?"Música local":info[idx].artist,44,y+16,9,soft,225);
+                if(i==idx)icon(4,291,y+14,accent);}
+            if(rows.empty())d.text("Sin canciones en esta vista",13,90,13,soft);
+            if(rows.size()>3){d.text("< Anterior",12,155,9,accent);d.text("Siguiente >",247,155,9,accent);}
+        }
+        round(5,169,310,36,8,mix(card,accent,.22f));img.fit(9,173,28,28);
+        d.text(i>=0?info[i].title:"Sin reproducción",44,170,13,paper,168);
+        d.text(i>=0&&!info[i].artist.empty()?info[i].artist:status(s.status),44,188,10,soft,166);
+        icon(6,230,187,i>=0&&fav.count(paths[i])?accent:soft);icon(s.status==Status::Playing?5:4,265,187,paper);icon(7,298,187,paper);
+        rect(0,208,320,32,0x10101a);
+        for(int j=0;j<4;++j){unsigned c=j==tab?accent:soft;if(j==tab)round(j*80+12,208,55,2,1,c);
+            icon(j,40+j*80,218,c);d.text(tabs[j],40+j*80-std::string(tabs[j]).size()*2.5f,226,10,c);}
+        if(osGetTime()<noticeUntil){round(9,133,302,29,6,0x382841);d.text(notice,20,138,12);}
+    }
+};
 }
-
+int main(){
+    gfxInitDefault();romfsInit();
+    if(!C3D_Init(C3D_DEFAULT_CMDBUF_SIZE))return 1;
+    if(!C2D_Init(8192))return 1;
+    C2D_Prepare();auto* top=C2D_CreateScreenTarget(GFX_TOP,GFX_LEFT);auto* bot=C2D_CreateScreenTarget(GFX_BOTTOM,GFX_LEFT);
+    {
+        App app;
+        while(aptMainLoop()){
+            hidScanInput();u32 keys=hidKeysDown();if(keys&KEY_START)break;
+            C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+            app.s=app.player.state();app.input(keys);
+            if(app.shuffle&&app.previousTrack!=app.s.track&&app.s.track>=0)app.buddies.randomize();
+            app.previousTrack=app.s.track;
+            C2D_TargetClear(top,ink(bg));C2D_SceneBegin(top);app.upper();
+            C2D_TargetClear(bot,ink(bg));C2D_SceneBegin(bot);app.lowerScreen();C3D_FrameEnd(0);
+        }
+        C3D_FrameSync();
+    }
+    C2D_Fini();C3D_Fini();romfsExit();gfxExit();return 0;
+}

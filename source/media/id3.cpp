@@ -22,7 +22,7 @@ void append(std::string& out,unsigned c) {
 std::string decode(const Byte* p,size_t n) {
     if(n<2)return {};
     unsigned enc=*p++;--n;
-    if(enc==3)return std::string((const char*)p,strnlen((const char*)p,n));
+    if(enc==3)return std::string((const char*)p,std::find(p,p+n,0)-p);
     std::string out;
     if(!enc){for(size_t i=0;i<n&&p[i];++i)append(out,p[i]);return out;}
     if(enc>2)return {};
